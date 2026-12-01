@@ -164,7 +164,9 @@ export function etiquetaModo(modo: ModoDestinatarios): string {
     case 'todos':
       return 'Todos los empleados';
     case 'area':
-      return 'Área / Departamento';
+      return 'Por Área';
+    case 'departamento':
+      return 'Por Departamento';
     case 'categoria_cct':
       return 'Tipo de Personal';
   }

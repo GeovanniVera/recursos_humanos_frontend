@@ -198,11 +198,20 @@
           <button type="button" class="mode-card" [class.is-active]="modoDestinatarios() === 'area'"
             (click)="setModoDestinatarios('area')">
             <div>
-              <div class="mode-title">Por Área / Departamento</div>
+              <div class="mode-title">Por Área</div>
               <div class="mono-meta">{{ resumen()?.areas?.length ?? 0 }} áreas · {{ selectedAreasSum() }} seleccionados
               </div>
             </div>
             <span class="mode-check">{{ modoDestinatarios() === 'area' ? '✓' : '' }}</span>
+          </button>
+
+          <button type="button" class="mode-card" [class.is-active]="modoDestinatarios() === 'departamento'"
+            (click)="setModoDestinatarios('departamento')">
+            <div>
+              <div class="mode-title">Por Departamento</div>
+              <div class="mono-meta">{{ resumen()?.departamentos?.length ?? 0 }} departamentos · directorio UTN</div>
+            </div>
+            <span class="mode-check">{{ modoDestinatarios() === 'departamento' ? '✓' : '' }}</span>
           </button>
 
           <button type="button" class="mode-card" [class.is-active]="modoDestinatarios() === 'categoria_cct'"
@@ -230,6 +239,68 @@
               <span class="segment-name">{{ area.nombre }}</span>
               <span class="mono-meta">{{ area.count }}</span>
             </button>
+            }
+          </div>
+        </div>
+
+        <div class="segment-panel">
+          <div class="segment-head">
+            <span class="field-label">Tipo de personal (opcional)</span>
+            <button type="button" class="link-btn" (click)="toggleAllTiposPersonal()">
+              {{ selectedTiposPersonal().size === tiposPersonalOpciones().length ? 'Limpiar' : 'Seleccionar todos' }}
+            </button>
+          </div>
+          <div class="segment-list">
+            @for (tp of tiposPersonalOpciones(); track tp.tipo) {
+            <button type="button" class="segment-item" [class.is-selected]="selectedTiposPersonal().has(tp.tipo)"
+              (click)="toggleTipoPersonal(tp.tipo)">
+              <span class="segment-name">{{ tp.nombre }}</span>
+              <span class="mono-meta">{{ tp.count }}</span>
+            </button>
+            }
+          </div>
+        </div>
+
+        @if (mostrarSubfiltroCategoriaArea()) {
+        <div class="segment-panel">
+          <div class="segment-head">
+            <span class="field-label">Categoría (opcional)</span>
+            <button type="button" class="link-btn" (click)="toggleAllCategorias()">
+              {{ selectedCategorias().size === categoriasAreaOpciones().length ? 'Limpiar' : 'Seleccionar todas' }}
+            </button>
+          </div>
+          <div class="segment-list">
+            @for (cat of categoriasAreaOpciones(); track cat.tipo) {
+            <button type="button" class="segment-item" [class.is-selected]="selectedCategorias().has(cat.tipo)"
+              (click)="toggleCategoria(cat.tipo)">
+              <span class="segment-name">{{ cat.nombre }}</span>
+              <span class="mono-meta">{{ cat.count }}</span>
+            </button>
+            }
+          </div>
+        </div>
+        }
+        }
+
+        @if (modoDestinatarios() === 'departamento') {
+        <div class="segment-panel">
+          <div class="segment-head">
+            <span class="field-label">Directorio de departamentos</span>
+            <button type="button" class="link-btn" (click)="toggleAllDepartamentos()">
+              Seleccionar visibles / Limpiar
+            </button>
+          </div>
+          <input type="search" class="text-input is-sm" placeholder="Filtrar departamento, correo o área..."
+            [ngModel]="departamentoQuery()" (ngModelChange)="departamentoQuery.set($event)" />
+          <div class="segment-scroll">
+            @for (depto of departamentosVisibles(); track depto.id) {
+            <button type="button" class="segment-item" [class.is-selected]="selectedDepartamentoIds().has(depto.id)"
+              (click)="toggleDepartamento(depto.id)">
+              <span class="segment-name">{{ depto.nombre }}<br><span class="mono-meta">{{ depto.correo }} · {{
+                  depto.area_nombre }}</span></span>
+            </button>
+            } @empty {
+            <p class="mono-meta">No hay departamentos que coincidan con el filtro.</p>
             }
           </div>
         </div>
@@ -315,7 +386,7 @@
           <input type="search" class="text-input is-sm" placeholder="Filtrar por correo o nombre..."
             [ngModel]="filtroListaDestinatarios()" (ngModelChange)="filtroListaDestinatarios.set($event)" />
           <div class="segment-scroll">
-            @for (dest of destinatariosVisibles(); track dest.empleado_id) {
+            @for (dest of destinatariosVisibles(); track dest.correo_destino) {
             <div class="search-item">
               <span class="search-email">{{ dest.correo_destino }}</span>
               <span class="mono-meta search-name">{{ dest.nombre_destino }} · {{ dest.area_nombre }}</span>
