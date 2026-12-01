@@ -9,7 +9,6 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint:styles": "stylelint \"src/**/*.scss\"",
-    "brand:vectorize": "node scripts/vectorize-logo.mjs",
     "verify": "npm run lint:styles && npm run build && npm test -- --watch=false"
   },
   "private": true,
