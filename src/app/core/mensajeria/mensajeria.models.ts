@@ -1,4 +1,6 @@
-export type ModoDestinatarios = 'todos' | 'area' | 'categoria_cct';
+export type ModoDestinatarios = 'todos' | 'area' | 'departamento' | 'categoria_cct';
+
+export type TipoPersonalFiltro = 'Sindicalizado' | 'No sindicalizado' | 'No Aplica';
 
 export type EstatusComunicado =
   | 'BORR'
@@ -36,10 +38,26 @@ export interface CategoriaSegmento {
   count: number;
 }
 
+export interface TipoPersonalSegmento {
+  tipo: TipoPersonalFiltro;
+  nombre: string;
+  count: number;
+}
+
+export interface DepartamentoSegmento {
+  id: number;
+  area_id: number;
+  area_nombre: string;
+  nombre: string;
+  correo: string;
+}
+
 export interface SegmentacionResumen {
   total_activos: number;
   areas: AreaSegmento[];
+  tipos_personal?: TipoPersonalSegmento[];
   categorias_cct: CategoriaSegmento[];
+  departamentos?: DepartamentoSegmento[];
 }
 
 export interface EmpleadoSegmento {
@@ -53,7 +71,9 @@ export interface EmpleadoSegmento {
 
 export interface FiltrosComunicado {
   area_ids: number[];
+  tipos_personal?: TipoPersonalFiltro[];
   categorias_tipo: CategoriaCctTipo[];
+  departamento_ids?: number[];
   empleado_ids_extra: number[];
 }
 
@@ -167,7 +187,7 @@ export interface GuardarComunicadoPayload {
 }
 
 export interface DestinatarioMuestra {
-  empleado_id: number;
+  empleado_id: number | null;
   correo_destino: string;
   nombre_destino: string;
   area_nombre: string;
