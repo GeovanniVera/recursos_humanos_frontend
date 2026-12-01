@@ -13,6 +13,7 @@
         #mobileCloseBtn
         type="button"
         class="mobile-close"
+        appButtonSound="hi75-soft"
         aria-label="Cerrar menú"
         (click)="requestMobileClose()"
       >
@@ -52,6 +53,7 @@
     <button
       type="button"
       class="toggle"
+      appButtonSound="hi75-soft"
       aria-controls="sidebar-nav"
       data-tooltip-key="toggle"
       [attr.aria-expanded]="!collapsed()"
@@ -112,6 +114,7 @@
         -->
         <a
           class="item"
+          appButtonSound="hi75-soft"
           routerLink="/"
           routerLinkActive="is-active"
           [routerLinkActiveOptions]="{ exact: true }"
@@ -149,6 +152,7 @@
         -->
         <a
           class="item"
+          appButtonSound="hi75-soft"
           routerLink="/empleados"
           routerLinkActive="is-active"
           ariaCurrentWhenActive="page"
@@ -179,6 +183,7 @@
       <li>
         <a
           class="item"
+          appButtonSound="hi75-soft"
           routerLink="/semaforo-documentos"
           routerLinkActive="is-active"
           ariaCurrentWhenActive="page"
@@ -210,6 +215,7 @@
         <button
           type="button"
           class="item is-branch"
+          appButtonSound="hi75-soft"
           [class.is-branch-active]="isComunicadosRoute()"
           [attr.aria-controls]="
             isRailMode() ? 'rail-submenu-comunicados' : 'submenu-comunicados'
@@ -262,6 +268,7 @@
           >
             <a
               class="rail-submenu-item"
+              appButtonSound="hi75-soft"
               routerLink="/mensajeria"
               routerLinkActive="is-active"
               [routerLinkActiveOptions]="{ exact: true }"
@@ -271,6 +278,7 @@
             </a>
             <a
               class="rail-submenu-item"
+              appButtonSound="hi75-soft"
               routerLink="/mensajeria/autorizaciones"
               routerLinkActive="is-active"
             >
@@ -281,6 +289,7 @@
             </a>
             <a
               class="rail-submenu-item"
+              appButtonSound="hi75-soft"
               routerLink="/mensajeria/borradores"
               routerLinkActive="is-active"
             >
@@ -291,6 +300,7 @@
             </a>
             <a
               class="rail-submenu-item"
+              appButtonSound="hi75-soft"
               routerLink="/mensajeria/historial"
               routerLinkActive="is-active"
             >
@@ -304,6 +314,7 @@
             <li>
               <a
                 class="item subitem"
+                appButtonSound="hi75-soft"
                 routerLink="/mensajeria"
                 routerLinkActive="is-active"
                 [routerLinkActiveOptions]="{ exact: true }"
@@ -316,6 +327,7 @@
             <li>
               <a
                 class="item subitem"
+                appButtonSound="hi75-soft"
                 routerLink="/mensajeria/autorizaciones"
                 routerLinkActive="is-active"
                 ariaCurrentWhenActive="page"
@@ -331,6 +343,7 @@
             <li>
               <a
                 class="item subitem"
+                appButtonSound="hi75-soft"
                 routerLink="/mensajeria/borradores"
                 routerLinkActive="is-active"
                 ariaCurrentWhenActive="page"
@@ -346,6 +359,7 @@
             <li>
               <a
                 class="item subitem"
+                appButtonSound="hi75-soft"
                 routerLink="/mensajeria/historial"
                 routerLinkActive="is-active"
                 ariaCurrentWhenActive="page"
@@ -375,6 +389,7 @@
       <li>
         <a
           class="item"
+          appButtonSound="hi75-soft"
           routerLink="/admin/catalogos"
           routerLinkActive="is-active"
           ariaCurrentWhenActive="page"
@@ -405,6 +420,7 @@
         <li>
           <a
             class="item"
+            appButtonSound="hi75-soft"
             routerLink="/bitacora"
             routerLinkActive="is-active"
             ariaCurrentWhenActive="page"
@@ -437,6 +453,7 @@
         <li>
           <a
             class="item"
+            appButtonSound="hi75-soft"
             routerLink="/admin/usuarios"
             routerLinkActive="is-active"
             ariaCurrentWhenActive="page"
@@ -466,6 +483,7 @@
       <li>
         <a
           class="item"
+          appButtonSound="hi75-soft"
           routerLink="/ajustes"
           routerLinkActive="is-active"
           ariaCurrentWhenActive="page"

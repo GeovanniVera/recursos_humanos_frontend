@@ -17,6 +17,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { SidebarStateService } from '../../core/layout/sidebar-state.service';
 import { MensajeriaService } from '../../core/mensajeria/mensajeria.service';
 import { BrandLogos } from '../../shared/ui/brand-logos/brand-logos.component';
+import { ButtonSoundDirective } from '../../shared/ui/button-sound/button-sound.directive';
 import { SidebarCredentialCard } from './credential-card/credential-card.component';
 import { roleLabel } from './role-label';
 
@@ -54,7 +55,7 @@ export interface RailTooltipState {
 
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterLink, RouterLinkActive, BrandLogos, SidebarCredentialCard],
+  imports: [RouterLink, RouterLinkActive, BrandLogos, ButtonSoundDirective, SidebarCredentialCard],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss',
   host: {
