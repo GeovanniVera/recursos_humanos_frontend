@@ -371,4 +371,100 @@ describe('MensajeriaPage', () => {
     expect(fixture.componentInstance.storageLabel()).toBe('0.50 MB / 2.00 MB');
     expect(fixture.componentInstance.richEditorRef()!.getHtml()).toContain('data-att-id="77"');
   });
+
+  it('envía filtros de tipo de personal y categoría al seleccionar modo área', async () => {
+    const fixture = flushInitialLoads();
+    const comp = fixture.componentInstance;
+
+    comp.setModoDestinatarios('area');
+    comp.toggleArea(1);
+    comp.toggleTipoPersonal('Sindicalizado');
+    comp.toggleTipoPersonal('No Aplica');
+    comp.toggleCategoria('docente');
+
+    await new Promise((r) => setTimeout(r, 260));
+
+    const prevReq = httpMock.expectOne(`${URL_BASE}/destinatarios/previsualizar`);
+    expect(prevReq.request.body).toEqual({
+      modo_destinatarios: 'area',
+      filtros: {
+        area_ids: [1],
+        tipos_personal: ['Sindicalizado', 'No Aplica'],
+        categorias_tipo: ['docente'],
+        departamento_ids: [],
+        empleado_ids_extra: [],
+      },
+    });
+    prevReq.flush({ total: 5, muestra: [], destinatarios: [] });
+    fixture.detectChanges();
+
+    expect(comp.scopeSummary()).toContain('Por Área: 1 área');
+    expect(comp.scopeSummary()).toContain('2 tipo(s)');
+    expect(comp.scopeSummary()).toContain('1 cat.');
+  });
+
+  it('permite seleccionar departamentos del directorio en modo departamento', async () => {
+    const fixture = flushInitialLoads();
+    const comp = fixture.componentInstance;
+
+    comp.setModoDestinatarios('departamento');
+    comp.toggleDepartamento(10);
+
+    await new Promise((r) => setTimeout(r, 260));
+
+    const prevReq = httpMock.expectOne(`${URL_BASE}/destinatarios/previsualizar`);
+    expect(prevReq.request.body).toEqual({
+      modo_destinatarios: 'departamento',
+      filtros: {
+        area_ids: [],
+        tipos_personal: [],
+        categorias_tipo: [],
+        departamento_ids: [10],
+        empleado_ids_extra: [],
+      },
+    });
+    prevReq.flush({
+      total: 1,
+      muestra: [],
+      destinatarios: [
+        {
+          empleado_id: null,
+          correo_destino: 'contabilidad@utn.edu.mx',
+          nombre_destino: 'Departamento de Contabilidad',
+          area_nombre: 'Dirección de Administración y Finanzas',
+          categoria_nombre: 'Departamento UTN',
+          numero_empleado: 'DEPTO',
+        },
+      ],
+    });
+    fixture.detectChanges();
+
+    expect(comp.scopeSummary()).toBe('Por Departamento: 1 departamento');
+    expect(comp.totalDestinatarios()).toBe(1);
+  });
+
+  it('muestra subfiltro de categoría solo con Sindicalizado/No sindicalizado y lo limpia al dejar solo No Aplica', () => {
+    const fixture = flushInitialLoads();
+    const comp = fixture.componentInstance;
+
+    comp.setModoDestinatarios('area');
+    expect(comp.mostrarSubfiltroCategoriaArea()).toBe(false);
+
+    comp.toggleTipoPersonal('Sindicalizado');
+    expect(comp.mostrarSubfiltroCategoriaArea()).toBe(true);
+    expect(comp.categoriasAreaOpciones().map((c) => c.tipo)).toEqual(['administrativo', 'docente']);
+
+    comp.toggleCategoria('docente');
+    expect(comp.selectedCategorias().has('docente')).toBe(true);
+
+    // Al desmarcar Sindicalizado y dejar solo No Aplica (MMyS), se oculta y limpia categoría
+    comp.toggleTipoPersonal('Sindicalizado');
+    comp.toggleTipoPersonal('No Aplica');
+    expect(comp.mostrarSubfiltroCategoriaArea()).toBe(false);
+    expect(comp.selectedCategorias().size).toBe(0);
+
+    httpMock.match(`${URL_BASE}/destinatarios/previsualizar`).forEach((r) =>
+      r.flush({ total: 0, muestra: [], destinatarios: [] }),
+    );
+  });
 });

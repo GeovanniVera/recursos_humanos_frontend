@@ -36,6 +36,8 @@ import {
   GuardarComunicadoPayload,
   ModoDestinatarios,
   SegmentacionResumen,
+  TipoPersonalFiltro,
+  TipoPersonalSegmento,
 } from '../../core/mensajeria/mensajeria.models';
 import { MensajeriaService } from '../../core/mensajeria/mensajeria.service';
 import { AlertBanner } from '../../shared/ui/alert-banner/alert-banner.component';
@@ -97,7 +99,10 @@ export class MensajeriaPage {
   readonly resumen = signal<SegmentacionResumen | null>(null);
   readonly modoDestinatarios = signal<ModoDestinatarios>('todos');
   readonly selectedAreaIds = signal<ReadonlySet<number>>(new Set());
+  readonly selectedTiposPersonal = signal<ReadonlySet<TipoPersonalFiltro>>(new Set());
   readonly selectedCategorias = signal<ReadonlySet<CategoriaCctTipo>>(new Set());
+  readonly selectedDepartamentoIds = signal<ReadonlySet<number>>(new Set());
+  readonly departamentoQuery = signal('');
   readonly extraEmpleados = signal<readonly EmpleadoSegmento[]>([]);
   readonly empleadoQuery = signal('');
   readonly empleadosEncontrados = signal<readonly EmpleadoSegmento[]>([]);
@@ -179,6 +184,44 @@ export class MensajeriaPage {
       .reduce((acc, c) => acc + c.count, 0);
   });
 
+  readonly tiposPersonalOpciones = computed<readonly TipoPersonalSegmento[]>(() => {
+    return (
+      this.resumen()?.tipos_personal ?? [
+        { tipo: 'Sindicalizado', nombre: 'Sindicalizado', count: 0 },
+        { tipo: 'No sindicalizado', nombre: 'No sindicalizado', count: 0 },
+        { tipo: 'No Aplica', nombre: 'No Aplica (MMyS)', count: 0 },
+      ]
+    );
+  });
+
+  readonly mostrarSubfiltroCategoriaArea = computed(() => {
+    if (this.modoDestinatarios() !== 'area') {
+      return false;
+    }
+    const tipos = this.selectedTiposPersonal();
+    return tipos.has('Sindicalizado') || tipos.has('No sindicalizado');
+  });
+
+  readonly categoriasAreaOpciones = computed(() => {
+    return (this.resumen()?.categorias_cct ?? []).filter(
+      (c) => c.tipo === 'administrativo' || c.tipo === 'docente',
+    );
+  });
+
+  readonly departamentosVisibles = computed(() => {
+    const q = this.departamentoQuery().trim().toLowerCase();
+    const lista = this.resumen()?.departamentos ?? [];
+    if (!q) {
+      return lista;
+    }
+    return lista.filter(
+      (d) =>
+        d.nombre.toLowerCase().includes(q) ||
+        d.correo.toLowerCase().includes(q) ||
+        d.area_nombre.toLowerCase().includes(q),
+    );
+  });
+
   readonly scopeSummary = computed(() => {
     const modo = this.modoDestinatarios();
     if (modo === 'todos') {
@@ -194,10 +237,30 @@ export class MensajeriaPage {
       if (count > 0) {
         parts.push(`${count} ${count === 1 ? 'área' : 'áreas'}`);
       }
+      if (this.selectedTiposPersonal().size > 0) {
+        parts.push(`${this.selectedTiposPersonal().size} tipo(s)`);
+      }
+      if (this.selectedCategorias().size > 0) {
+        parts.push(`${this.selectedCategorias().size} cat.`);
+      }
       if (extraCount > 0) {
         parts.push(`${extraCount} adicional(es)`);
       }
-      return `Por Área: ${parts.join(' + ')}`;
+      return `Por Área: ${parts.join(' · ')}`;
+    }
+    if (modo === 'departamento') {
+      const deptoCount = this.selectedDepartamentoIds().size;
+      if (deptoCount === 0 && extraCount === 0) {
+        return 'Selecciona al menos un departamento o empleado adicional';
+      }
+      const parts: string[] = [];
+      if (deptoCount > 0) {
+        parts.push(`${deptoCount} ${deptoCount === 1 ? 'departamento' : 'departamentos'}`);
+      }
+      if (extraCount > 0) {
+        parts.push(`${extraCount} adicional(es)`);
+      }
+      return `Por Departamento: ${parts.join(' + ')}`;
     }
     const catCount = this.selectedCategorias().size;
     if (catCount === 0 && extraCount === 0) {
@@ -322,7 +385,9 @@ export class MensajeriaPage {
     this.actualizarConteoDesdeHtml(htmlNormalizado);
     this.modoDestinatarios.set(item.modo_destinatarios);
     this.selectedAreaIds.set(new Set(item.filtros_json?.area_ids ?? []));
+    this.selectedTiposPersonal.set(new Set(item.filtros_json?.tipos_personal ?? []));
     this.selectedCategorias.set(new Set(item.filtros_json?.categorias_tipo ?? []));
+    this.selectedDepartamentoIds.set(new Set(item.filtros_json?.departamento_ids ?? []));
     this.extraEmpleados.set(item.empleados_extra ?? []);
     this.attachments.set(item.archivos ?? []);
     this.lastSavedLabel.set(item.folio ? `Folio ${item.folio}` : 'Borrador cargado');
@@ -386,12 +451,79 @@ export class MensajeriaPage {
   }
 
   toggleAllCategorias(): void {
-    const todas = this.resumen()?.categorias_cct ?? [];
-    if (this.selectedCategorias().size === todas.length) {
+    const todas =
+      this.modoDestinatarios() === 'area'
+        ? this.categoriasAreaOpciones()
+        : (this.resumen()?.categorias_cct ?? []);
+    if (todas.length === 0) {
+      return;
+    }
+    const todasMarcadas = todas.every((c) => this.selectedCategorias().has(c.tipo));
+    if (todasMarcadas) {
       this.selectedCategorias.set(new Set());
     } else {
       this.selectedCategorias.set(new Set(todas.map((c) => c.tipo)));
     }
+    this.programarPrevisualizacion();
+  }
+
+  toggleTipoPersonal(tipo: TipoPersonalFiltro): void {
+    this.selectedTiposPersonal.update((prev) => {
+      const next = new Set(prev);
+      if (next.has(tipo)) {
+        next.delete(tipo);
+      } else {
+        next.add(tipo);
+      }
+      return next;
+    });
+    if (!this.mostrarSubfiltroCategoriaArea() && this.selectedCategorias().size > 0) {
+      this.selectedCategorias.set(new Set());
+    }
+    this.programarPrevisualizacion();
+  }
+
+  toggleAllTiposPersonal(): void {
+    const todos = this.tiposPersonalOpciones();
+    if (this.selectedTiposPersonal().size === todos.length) {
+      this.selectedTiposPersonal.set(new Set());
+      this.selectedCategorias.set(new Set());
+    } else {
+      this.selectedTiposPersonal.set(new Set(todos.map((t) => t.tipo)));
+    }
+    this.programarPrevisualizacion();
+  }
+
+  toggleDepartamento(deptoId: number): void {
+    this.selectedDepartamentoIds.update((prev) => {
+      const next = new Set(prev);
+      if (next.has(deptoId)) {
+        next.delete(deptoId);
+      } else {
+        next.add(deptoId);
+      }
+      return next;
+    });
+    this.programarPrevisualizacion();
+  }
+
+  toggleAllDepartamentos(): void {
+    const visibles = this.departamentosVisibles();
+    if (visibles.length === 0) {
+      return;
+    }
+    const todosSeleccionados = visibles.every((d) => this.selectedDepartamentoIds().has(d.id));
+    this.selectedDepartamentoIds.update((prev) => {
+      const next = new Set(prev);
+      for (const d of visibles) {
+        if (todosSeleccionados) {
+          next.delete(d.id);
+        } else {
+          next.add(d.id);
+        }
+      }
+      return next;
+    });
     this.programarPrevisualizacion();
   }
 
@@ -618,7 +750,7 @@ export class MensajeriaPage {
       const res = await firstValueFrom(
         this.mensajeria.enviarPrueba(
           saved.id,
-          sample.empleado_id > 0 ? sample.empleado_id : undefined,
+          sample.empleado_id !== null && sample.empleado_id > 0 ? sample.empleado_id : undefined,
         ),
       );
       this.toast.show({ type: 'success', title: res.mensaje });
@@ -767,12 +899,28 @@ export class MensajeriaPage {
     return res.comunicado;
   }
 
-  private construirPayload(permitirBorradorVacio: boolean): GuardarComunicadoPayload {
-    const filtros: FiltrosComunicado = {
+  private construirFiltros(): FiltrosComunicado {
+    const modo = this.modoDestinatarios();
+    const categorias =
+      modo === 'area'
+        ? this.mostrarSubfiltroCategoriaArea()
+          ? Array.from(this.selectedCategorias()).filter(
+              (c) => c === 'administrativo' || c === 'docente',
+            )
+          : []
+        : Array.from(this.selectedCategorias());
+
+    return {
       area_ids: Array.from(this.selectedAreaIds()),
-      categorias_tipo: Array.from(this.selectedCategorias()),
+      tipos_personal: Array.from(this.selectedTiposPersonal()),
+      categorias_tipo: categorias,
+      departamento_ids: Array.from(this.selectedDepartamentoIds()),
       empleado_ids_extra: this.extraEmpleados().map((e) => e.id),
     };
+  }
+
+  private construirPayload(permitirBorradorVacio: boolean): GuardarComunicadoPayload {
+    const filtros = this.construirFiltros();
 
     const asunto = this.subject().trim();
     const cuerpo = this.bodyHtml().trim();
@@ -831,11 +979,7 @@ export class MensajeriaPage {
       clearTimeout(this.previewTimer);
     }
     this.previewTimer = setTimeout(() => {
-      const filtros: FiltrosComunicado = {
-        area_ids: Array.from(this.selectedAreaIds()),
-        categorias_tipo: Array.from(this.selectedCategorias()),
-        empleado_ids_extra: this.extraEmpleados().map((e) => e.id),
-      };
+      const filtros = this.construirFiltros();
       this.mensajeria.previsualizarDestinatarios(this.modoDestinatarios(), filtros).subscribe({
         next: (res) => {
           this.totalDestinatarios.set(res.total);
@@ -882,7 +1026,10 @@ export class MensajeriaPage {
     this.lastSavedLabel.set('Sin guardar');
     this.modoDestinatarios.set('todos');
     this.selectedAreaIds.set(new Set());
+    this.selectedTiposPersonal.set(new Set());
     this.selectedCategorias.set(new Set());
+    this.selectedDepartamentoIds.set(new Set());
+    this.departamentoQuery.set('');
     this.extraEmpleados.set([]);
     this.empleadoQuery.set('');
     this.empleadosEncontrados.set([]);
