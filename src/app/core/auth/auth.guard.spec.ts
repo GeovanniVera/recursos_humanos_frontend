@@ -85,6 +85,24 @@ describe('authGuard', () => {
     expect(TestBed.inject(TokenStorageService).read()).toBeNull();
   });
 
+  it('preserves the token and redirects to /500 on server failure', () => {
+    TestBed.inject(TokenStorageService).write('token-vigente');
+
+    const result = TestBed.runInInjectionContext(
+      () => authGuard(route, state),
+    ) as Observable<boolean>;
+    const allowed: boolean[] = [];
+    result.subscribe((value) => allowed.push(value));
+
+    httpMock
+      .expectOne((candidate) => candidate.url.endsWith('/auth/sesion'))
+      .flush({ message: 'Server Error' }, { status: 500, statusText: 'Internal Server Error' });
+
+    expect(allowed).toEqual([false]);
+    expect(router.navigations).toEqual([['/500']]);
+    expect(TestBed.inject(TokenStorageService).read()).toBe('token-vigente');
+  });
+
   it('guestGuard lets the login screen through without a token', () => {
     const result = TestBed.runInInjectionContext(() => guestGuard(route, state));
 

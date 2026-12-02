@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, Injector, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { Observable, finalize, tap } from 'rxjs';
@@ -12,6 +12,15 @@ import {
   VerificarCodigoResponse,
 } from './auth.models';
 import { TokenStorageService } from './token-storage.service';
+
+/** Must match `rh_backoffice.sesion_inactividad_minutos` on the backend (30 min). */
+export const SESION_INACTIVIDAD_MS = 30 * 60 * 1000;
+
+/** Preventive notice shown 5 minutes before the inactivity timeout expires. */
+export const AVISO_INACTIVIDAD_ANTES_MS = 5 * 60 * 1000;
+
+/** Duration of the expired-session toast shown on the login screen. */
+const EXPIRACION_TOAST_MS = 8000;
 
 /**
  * Authentication state and the calls behind the passwordless flow.
@@ -26,9 +35,13 @@ export class AuthService {
   private readonly tokenStorage = inject(TokenStorageService);
   private readonly injector = inject(Injector);
   private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly _expiracionPendiente = signal(false);
   readonly expiracionPendiente = this._expiracionPendiente.asReadonly();
   private expiracionToastId: number | null = null;
+  private avisoExpiracionToastId: number | null = null;
+  private warningTimer: ReturnType<typeof setTimeout> | null = null;
+  private expiryTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly baseUrl = `${environment.apiBaseUrl}/auth`;
 
@@ -52,6 +65,10 @@ export class AuthService {
 
   /** Effective resource permissions returned by the backend for the active role. */
   readonly permisos = computed<ReadonlySet<string>>(() => new Set(this._sesion()?.permisos ?? []));
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.detenerMonitorInactividad());
+  }
 
   tienePermiso(clave: string): boolean {
     return this.permisos().has(clave);
@@ -81,6 +98,7 @@ export class AuthService {
         this.tokenStorage.write(response.token);
         this._token.set(response.token);
         this._redirect.set(response.redirect);
+        this.registrarActividadServidor();
       }),
     );
   }
@@ -91,7 +109,10 @@ export class AuthService {
     return this.http.get<SesionResponse>(`${this.baseUrl}/sesion`).pipe(
       tap((sesion) => {
         // An in-flight response must not restore permissions after expiration.
-        if (token === this.token() && !this.expiracionPendiente()) this._sesion.set(sesion);
+        if (token === this.token() && !this.expiracionPendiente()) {
+          this._sesion.set(sesion);
+          this.registrarActividadServidor();
+        }
       }),
     );
   }
@@ -110,12 +131,40 @@ export class AuthService {
 
   /** Forgets the token and the session locally, without calling the backend. */
   limpiarSesionLocal(): void {
+    this.detenerMonitorInactividad();
     this.tokenStorage.clear();
     this._token.set(null);
     this._sesion.set(null);
   }
 
-  /** Invalidate immediately; only the notification's close action navigates. */
+  /**
+   * Resets the client-side inactivity timers after a confirmed authenticated
+   * exchange with the backend, dismissing any preventive warning toast.
+   */
+  registrarActividadServidor(): void {
+    if (this._token() === null || this._expiracionPendiente()) {
+      return;
+    }
+
+    this.detenerTimersInactividad();
+    if (this.avisoExpiracionToastId !== null) {
+      this.toast.dismiss(this.avisoExpiracionToastId, false);
+      this.avisoExpiracionToastId = null;
+    }
+
+    const avisoEnMs = Math.max(1000, SESION_INACTIVIDAD_MS - AVISO_INACTIVIDAD_ANTES_MS);
+    this.warningTimer = setTimeout(() => {
+      this.warningTimer = null;
+      this.mostrarAvisoPreventivo();
+    }, avisoEnMs);
+
+    this.expiryTimer = setTimeout(() => {
+      this.expiryTimer = null;
+      this.notificarSesionExpirada();
+    }, SESION_INACTIVIDAD_MS);
+  }
+
+  /** Invalidate immediately, show the notice, and redirect directly to `/login`. */
   notificarSesionExpirada(): void {
     if (this._expiracionPendiente() || this.token() === null) return;
     this.limpiarSesionLocal();
@@ -124,20 +173,60 @@ export class AuthService {
       {
         type: 'error',
         title: 'Sesión expirada',
+        message: 'Tu sesión ha expirado por inactividad. Inicia sesión nuevamente.',
+      },
+      {
+        duration: EXPIRACION_TOAST_MS,
+        onDismiss: () => {
+          this.expiracionToastId = null;
+        },
+      },
+    );
+
+    void this.injector
+      .get(Router)
+      .navigate(['/login'], { replaceUrl: true })
+      .catch(() => false)
+      .finally(() => this._expiracionPendiente.set(false));
+  }
+
+  private mostrarAvisoPreventivo(): void {
+    if (this._token() === null || this._expiracionPendiente() || this.avisoExpiracionToastId !== null) {
+      return;
+    }
+
+    this.avisoExpiracionToastId = this.toast.show(
+      {
+        type: 'warning',
+        title: 'Sesión por expirar',
         message:
-          'Tu sesión ha expirado por inactividad. Cierra esta notificación para volver a iniciar sesión.',
+          'Tu sesión se cerrará en 5 minutos por inactividad. Guarda tus cambios o realiza una acción para mantenerla activa.',
       },
       {
         duration: 0,
         onDismiss: () => {
-          this.expiracionToastId = null;
-          this.limpiarSesionLocal();
-          void this.injector
-            .get(Router)
-            .navigate(['/login'], { replaceUrl: true })
-            .finally(() => this._expiracionPendiente.set(false));
+          this.avisoExpiracionToastId = null;
         },
       },
     );
+  }
+
+  private detenerMonitorInactividad(): void {
+    this.detenerTimersInactividad();
+    if (this.avisoExpiracionToastId !== null) {
+      this.toast.dismiss(this.avisoExpiracionToastId, false);
+      this.avisoExpiracionToastId = null;
+    }
+  }
+
+  private detenerTimersInactividad(): void {
+    if (this.warningTimer !== null) {
+      clearTimeout(this.warningTimer);
+      this.warningTimer = null;
+    }
+    if (this.expiryTimer !== null) {
+      clearTimeout(this.expiryTimer);
+      this.expiryTimer = null;
+    }
   }
 }

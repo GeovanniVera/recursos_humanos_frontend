@@ -1,16 +1,13 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, throwError } from 'rxjs';
+import { catchError, tap, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { TokenStorageService } from '../auth/token-storage.service';
 
 /**
- * Attaches the bearer token to every outgoing request and drops the local
+ * Attaches the bearer token to every outgoing request, refreshes the client-side
+ * inactivity warning window on successful server responses, and drops the local
  * session when the backend answers `401`.
- *
- * Expired or revoked tokens are detected here, not in each feature: a `401`
- * invalidates the session and opens the shared notification. Its close action
- * owns navigation; concurrent rejections of the old token are ignored.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const tokenStorage = inject(TokenStorageService);
@@ -23,6 +20,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const request = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
 
   return next(request).pipe(
+    tap((event) => {
+      if (event instanceof HttpResponse && token !== null && auth.token() === token) {
+        auth.registrarActividadServidor();
+      }
+    }),
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401) {
         if (token !== null && auth.token() === token) auth.notificarSesionExpirada();
