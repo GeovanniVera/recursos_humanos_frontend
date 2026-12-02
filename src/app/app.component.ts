@@ -1,5 +1,4 @@
-import { Component, inject } from '@angular/core';
-import { AuthService } from './core/auth/auth.service';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ToastContainer } from './shared/ui/toast/toast-container.component';
 
@@ -12,9 +11,6 @@ import { ToastContainer } from './shared/ui/toast/toast-container.component';
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, ToastContainer],
-  // Unmount expired views, including native modal dialogs that escape ancestor inert.
-  template: '@if (!auth.expiracionPendiente()) { <router-outlet /> }\n<app-toast-container />',
+  template: '<router-outlet />\n<app-toast-container />',
 })
-export class App {
-  readonly auth = inject(AuthService);
-}
+export class App {}

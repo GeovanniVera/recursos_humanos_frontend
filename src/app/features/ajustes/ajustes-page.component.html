@@ -49,4 +49,74 @@
       }
     </div>
   </fieldset>
+
+  <fieldset class="group">
+    <legend class="legend">Notificaciones de comunicados</legend>
+
+    <div class="notif-cards">
+      <div class="notif-card">
+        <div class="notif-info">
+          <strong class="option-name">Notificaciones del sistema operativo</strong>
+          <span class="option-hint">
+            Estado: <strong>{{ estadoPermisoTexto() }}</strong>. Muestra un aviso emergente en tu
+            equipo cuando llegue un nuevo comunicado por autorizar.
+          </span>
+        </div>
+        <div class="notif-actions">
+          @if (notificaciones.permisoSO() === 'default') {
+            <button
+              type="button"
+              class="notif-btn notif-btn--primary"
+              (click)="notificaciones.solicitarPermisoSO()"
+            >
+              Permitir notificaciones
+            </button>
+          } @else if (notificaciones.permisoSO() === 'granted') {
+            <button
+              type="button"
+              class="notif-btn"
+              [class.notif-btn--primary]="notificaciones.notificacionesActivas()"
+              (click)="notificaciones.toggleNotificaciones()"
+            >
+              {{ notificaciones.notificacionesActivas() ? 'Activadas' : 'Pausadas' }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="notif-card">
+        <div class="notif-info">
+          <strong class="option-name">Sonido de aviso (ding)</strong>
+          <span class="option-hint">
+            Reproduce un sonido breve cuando recibas una nueva solicitud de comunicado mientras el
+            sistema esté abierto.
+          </span>
+        </div>
+        <div class="notif-actions">
+          <button
+            type="button"
+            class="notif-btn"
+            [class.notif-btn--primary]="notificaciones.sonidoActivo()"
+            (click)="notificaciones.toggleSonido()"
+          >
+            {{ notificaciones.sonidoActivo() ? 'Activado' : 'Silenciado' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="notif-card">
+        <div class="notif-info">
+          <strong class="option-name">Probar alerta</strong>
+          <span class="option-hint">
+            Verifica cómo suena el aviso y si el navegador muestra la notificación del sistema.
+          </span>
+        </div>
+        <div class="notif-actions">
+          <button type="button" class="notif-btn" (click)="notificaciones.probarNotificacion()">
+            Probar ahora
+          </button>
+        </div>
+      </div>
+    </div>
+  </fieldset>
 </section>

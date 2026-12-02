@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { finalize } from 'rxjs';
 import {
   ActualizarConfigRecordatoriosPayload,
@@ -27,7 +26,6 @@ type VistaPreviaEstado = 'incompleto' | 'casi_completo';
 export class RecordatoriosDrawer {
   private readonly api = inject(SemaforoService);
   private readonly toast = inject(ToastService);
-  private readonly sanitizer = inject(DomSanitizer);
 
   readonly open = model(false);
   readonly config = input<ConfigRecordatoriosSemaforo | null>(null);
@@ -67,33 +65,24 @@ export class RecordatoriosDrawer {
       : 'Expediente Casi Completo · Recordatorio',
   );
 
-  protected readonly previewBodySafe = computed<SafeHtml>(() => {
+  protected readonly previewParrafos = computed<readonly string[]>(() => {
     const raw =
       this.previewEstado() === 'incompleto' ? this.mensajeIncompleto() : this.mensajeCasiCompleto();
-    const parrafos = raw
+    return raw
       .split(/\r?\n+/)
       .map((p) => p.trim())
-      .filter((p) => p.length > 0)
-      .map((p) => `<p>${this.escapeHtml(p)}</p>`)
-      .join('');
-
-    const porcentaje = this.previewEstado() === 'incompleto' ? '73.33%' : '86.67%';
-    const faltantes =
-      this.previewEstado() === 'incompleto'
-        ? ['CURP', 'Entidad de nacimiento', 'Correo institucional', 'Fecha de ingreso al gobierno']
-        : ['CURP', 'Correo institucional'];
-
-    const listaHtml = `
-      <div style="margin-top:16px;padding:12px 14px;border:1px solid #e5dec9;border-radius:8px;background:#faf8f5;">
-        <p style="margin:0 0 6px;font-size:12px;font-weight:700;color:#5a0e24;">ESTADO DE TU EXPEDIENTE: ${porcentaje} completo (${faltantes.length} pendientes)</p>
-        <ul style="margin:0;padding-left:18px;font-size:13px;">
-          ${faltantes.map((item) => `<li>${item}</li>`).join('')}
-        </ul>
-      </div>
-    `;
-
-    return this.sanitizer.bypassSecurityTrustHtml(parrafos + listaHtml);
+      .filter((p) => p.length > 0);
   });
+
+  protected readonly previewPorcentaje = computed(() =>
+    this.previewEstado() === 'incompleto' ? '73.33%' : '86.67%',
+  );
+
+  protected readonly previewFaltantes = computed<readonly string[]>(() =>
+    this.previewEstado() === 'incompleto'
+      ? ['CURP', 'Entidad de nacimiento', 'Correo institucional', 'Fecha de ingreso al gobierno']
+      : ['CURP', 'Correo institucional'],
+  );
 
   constructor() {
     effect(() => {
@@ -236,14 +225,6 @@ export class RecordatoriosDrawer {
     this.mensajeIncompleto.set(cfg.mensaje_incompleto);
     this.asuntoCasiCompleto.set(cfg.asunto_casi_completo);
     this.mensajeCasiCompleto.set(cfg.mensaje_casi_completo);
-  }
-
-  private escapeHtml(text: string): string {
-    return text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
   }
 
   private extraerMensajeError(err: unknown, fallback: string): string {

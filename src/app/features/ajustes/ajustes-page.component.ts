@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { NotificacionesService } from '../../core/mensajeria/notificaciones.service';
 import { Theme, ThemeService } from '../../core/theme/theme.service';
 
 /**
@@ -37,6 +38,22 @@ const THEME_HINTS: Record<Theme, string> = {
 })
 export class AjustesPage {
   private readonly themeService = inject(ThemeService);
+  readonly notificaciones = inject(NotificacionesService);
+
+  readonly estadoPermisoTexto = computed(() => {
+    switch (this.notificaciones.permisoSO()) {
+      case 'granted':
+        return this.notificaciones.notificacionesActivas()
+          ? 'Activadas en este navegador'
+          : 'Permiso concedido (pausadas)';
+      case 'denied':
+        return 'Bloqueadas en el navegador';
+      case 'unsupported':
+        return 'No compatibles con este navegador';
+      default:
+        return 'Pendientes de autorización';
+    }
+  });
 
   /** Active theme. */
   readonly theme = this.themeService.theme;
