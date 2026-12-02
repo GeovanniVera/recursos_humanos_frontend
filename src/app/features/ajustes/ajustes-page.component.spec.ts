@@ -1,4 +1,8 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { NotificacionesService } from '../../core/mensajeria/notificaciones.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { AjustesPage } from './ajustes-page.component';
 
@@ -34,6 +38,7 @@ describe('AjustesPage', () => {
     document.documentElement.setAttribute('data-theme', 'light');
     await TestBed.configureTestingModule({
       imports: [AjustesPage],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
   });
 
@@ -76,5 +81,30 @@ describe('AjustesPage', () => {
     // Selection is exclusive: the previous theme is no longer pressed.
     expect(optionOf(fixture, 'light').getAttribute('aria-pressed')).toBe('false');
     expect(host(fixture).textContent).toContain('Tema activo: Oscuro');
+  });
+
+  it('renders notification settings and toggles sound and test alert', async () => {
+    const fixture = await createPage();
+    const notif = TestBed.inject(NotificacionesService);
+    const probarSpy = vi.spyOn(notif, 'probarNotificacion');
+
+    expect(host(fixture).textContent).toContain('Notificaciones de comunicados');
+    expect(host(fixture).textContent).toContain('Notificaciones del sistema operativo');
+    expect(host(fixture).textContent).toContain('Sonido de aviso (ding)');
+    expect(host(fixture).textContent).toContain('Probar alerta');
+
+    const buttons = Array.from(host(fixture).querySelectorAll<HTMLButtonElement>('button.notif-btn'));
+    const soundBtn = buttons.find((b) => b.textContent?.trim() === 'Activado');
+    expect(soundBtn).toBeDefined();
+    soundBtn?.click();
+    await fixture.whenStable();
+
+    expect(notif.sonidoActivo()).toBe(false);
+    expect(host(fixture).textContent).toContain('Silenciado');
+
+    const testBtn = buttons.find((b) => b.textContent?.trim() === 'Probar ahora');
+    expect(testBtn).toBeDefined();
+    testBtn?.click();
+    expect(probarSpy).toHaveBeenCalledOnce();
   });
 });

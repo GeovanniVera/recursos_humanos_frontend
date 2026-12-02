@@ -1,8 +1,16 @@
-import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import {
+  HttpContextToken,
+  HttpErrorResponse,
+  HttpInterceptorFn,
+  HttpResponse,
+} from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, tap, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { TokenStorageService } from '../auth/token-storage.service';
+
+/** Marks background polling requests so they do not reset the inactivity warning timer. */
+export const SKIP_INACTIVITY_RESET = new HttpContextToken<boolean>(() => false);
 
 /**
  * Attaches the bearer token to every outgoing request, refreshes the client-side
@@ -21,7 +29,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(request).pipe(
     tap((event) => {
-      if (event instanceof HttpResponse && token !== null && auth.token() === token) {
+      if (
+        event instanceof HttpResponse &&
+        token !== null &&
+        auth.token() === token &&
+        !req.context.get(SKIP_INACTIVITY_RESET)
+      ) {
         auth.registrarActividadServidor();
       }
     }),

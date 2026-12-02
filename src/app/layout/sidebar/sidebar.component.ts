@@ -16,6 +16,7 @@ import { filter, finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { SidebarStateService } from '../../core/layout/sidebar-state.service';
 import { MensajeriaService } from '../../core/mensajeria/mensajeria.service';
+import { NotificacionesService } from '../../core/mensajeria/notificaciones.service';
 import { BrandLogos } from '../../shared/ui/brand-logos/brand-logos.component';
 import { ButtonSoundDirective } from '../../shared/ui/button-sound/button-sound.directive';
 import { SidebarCredentialCard } from './credential-card/credential-card.component';
@@ -77,6 +78,7 @@ export class Sidebar {
   private readonly router = inject(Router);
   private readonly sidebarState = inject(SidebarStateService);
   private readonly mensajeria = inject(MensajeriaService);
+  private readonly notificaciones = inject(NotificacionesService);
   private readonly elementRef = inject(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -133,11 +135,17 @@ export class Sidebar {
       if (!sesion) {
         this.lastSessionUserId = null;
         this.mensajeria.limpiarConteos();
+        this.notificaciones.detener();
         return;
       }
       if (this.lastSessionUserId !== sesion.usuario_id) {
         this.lastSessionUserId = sesion.usuario_id;
         this.mensajeria.refrescarConteos();
+        if (this.puedeRecibirAlertasComunicados()) {
+          this.notificaciones.iniciar(sesion.usuario_id);
+        } else {
+          this.notificaciones.detener();
+        }
       }
     });
     this.router.events
@@ -219,6 +227,17 @@ export class Sidebar {
     const rol = this.auth.rol();
     return rol === 'SUPER_ADMIN' || rol === 'SISTEMAS';
   });
+
+  private puedeRecibirAlertasComunicados(): boolean {
+    if ((this.auth.permisos?.().size ?? 0) === 0) {
+      return true;
+    }
+    return (
+      this.auth.tienePermiso('comunicados.ver') ||
+      this.auth.tienePermiso('comunicados.autorizar') ||
+      this.auth.tienePermiso('comunicados.enviar')
+    );
+  }
 
   /** Two initials for the avatar; `NA` while the session is not loaded. */
   readonly initials = computed(() => {
