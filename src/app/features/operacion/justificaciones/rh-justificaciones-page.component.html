@@ -377,4 +377,10 @@
       </div>
     }
   </app-drawer>
+
+  <app-comprobante-qr-modal
+    [(open)]="qrOpen"
+    tipo="justificacion"
+    [tramiteId]="qrTramiteId()"
+  />
 </section>

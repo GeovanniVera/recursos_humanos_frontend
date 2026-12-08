@@ -11,6 +11,7 @@ import {
 import { JustificacionesRhService } from '../../../core/justificaciones/justificaciones-rh.service';
 import { AlertBanner } from '../../../shared/ui/alert-banner/alert-banner.component';
 import { Button } from '../../../shared/ui/button/button.component';
+import { ComprobanteQrModal } from '../../../shared/ui/comprobante-qr/comprobante-qr-modal.component';
 import {
   DataTable,
   TableColumn,
@@ -29,6 +30,7 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
     FormsModule,
     AlertBanner,
     Button,
+    ComprobanteQrModal,
     DataTable,
     Drawer,
     Pagination,
@@ -45,6 +47,8 @@ export class RhJustificacionesPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly pdfUrls = new Map<string, ReturnType<typeof setTimeout>>();
   readonly descargandoPdf = signal(false);
+  readonly qrOpen = signal(false);
+  readonly qrTramiteId = signal<number | null>(null);
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -189,6 +193,11 @@ export class RhJustificacionesPage implements OnInit {
 
   aprobar(item: JustificacionRhItem): void {
     this.ejecutarResolucion(item, 'aprobar', null);
+  }
+
+  abrirComprobanteQr(id: number): void {
+    this.qrTramiteId.set(id);
+    this.qrOpen.set(true);
   }
 
   descargarPdf(item: JustificacionRhItem): void {
