@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -10,7 +11,6 @@ import {
 import { JustificacionesRhService } from '../../../core/justificaciones/justificaciones-rh.service';
 import { AlertBanner } from '../../../shared/ui/alert-banner/alert-banner.component';
 import { Button } from '../../../shared/ui/button/button.component';
-import { ComprobanteQrModal } from '../../../shared/ui/comprobante-qr/comprobante-qr-modal.component';
 import {
   DataTable,
   TableColumn,
@@ -29,7 +29,6 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
     FormsModule,
     AlertBanner,
     Button,
-    ComprobanteQrModal,
     DataTable,
     Drawer,
     Pagination,
@@ -43,6 +42,9 @@ export class RhJustificacionesPage implements OnInit {
   private readonly service = inject(JustificacionesRhService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly pdfUrls = new Map<string, ReturnType<typeof setTimeout>>();
+  readonly descargandoPdf = signal(false);
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -87,8 +89,16 @@ export class RhJustificacionesPage implements OnInit {
   readonly accionPendiente = signal<'rechazar' | 'cancelar' | null>(null);
   readonly observacionesInput = signal('');
   readonly resolving = signal(false);
-  readonly qrOpen = signal(false);
-  readonly qrTramiteId = signal<number | null>(null);
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      for (const [url, timer] of this.pdfUrls) {
+        clearTimeout(timer);
+        URL.revokeObjectURL(url);
+      }
+      this.pdfUrls.clear();
+    });
+  }
 
   readonly puedeResolver = computed(() => {
     if ((this.auth.permisos?.().size ?? 0) > 0) {
@@ -159,7 +169,8 @@ export class RhJustificacionesPage implements OnInit {
   }
 
   abrirDrawer(row: TableRow): void {
-    const item = this.items().find((i) => i.id === row['id']) ?? (row as unknown as JustificacionRhItem);
+    const item =
+      this.items().find((i) => i.id === row['id']) ?? (row as unknown as JustificacionRhItem);
     this.seleccionada.set(item);
     this.accionPendiente.set(null);
     this.observacionesInput.set('');
@@ -180,9 +191,48 @@ export class RhJustificacionesPage implements OnInit {
     this.ejecutarResolucion(item, 'aprobar', null);
   }
 
-  abrirComprobanteQr(id: number): void {
-    this.qrTramiteId.set(id);
-    this.qrOpen.set(true);
+  descargarPdf(item: JustificacionRhItem): void {
+    if (item.estado !== 'aprobada' || this.descargandoPdf()) return;
+    this.descargandoPdf.set(true);
+    this.service
+      .descargarPdf(item.folio)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.descargandoPdf.set(false)),
+      )
+      .subscribe({
+        next: (pdf) => {
+          const url = URL.createObjectURL(pdf);
+          const enlace = document.createElement('a');
+          enlace.href = url;
+          enlace.download = `justificacion-${item.folio.replace(/[^A-Za-z0-9-]/g, '')}.pdf`;
+          enlace.click();
+          // Keep the Blob available while the browser starts the download.
+          this.pdfUrls.set(
+            url,
+            setTimeout(() => {
+              URL.revokeObjectURL(url);
+              this.pdfUrls.delete(url);
+            }, 30_000),
+          );
+        },
+        error: (err: HttpErrorResponse) => {
+          this.toast.show({
+            type: 'error',
+            title: 'No se pudo descargar el PDF.',
+            message:
+              err.status === 401
+                ? 'Tu sesión ya no está vigente.'
+                : err.status === 403
+                  ? 'No tienes permiso para consultar este comprobante.'
+                  : err.status === 404
+                    ? 'La justificación no está disponible.'
+                    : err.status === 422
+                      ? 'Solo se puede emitir el PDF de una justificación aprobada.'
+                      : 'Vuelve a intentarlo. Si el problema continúa, contacta a Recursos Humanos.',
+          });
+        },
+      });
   }
 
   confirmarAccionConMotivo(item: JustificacionRhItem): void {

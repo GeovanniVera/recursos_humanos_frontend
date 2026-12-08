@@ -92,7 +92,7 @@
           { key: 'pendiente', label: 'Pendientes', count: conteos().pendiente },
           { key: 'aprobada', label: 'Aprobadas', count: conteos().aprobada },
           { key: 'rechazada', label: 'Rechazadas', count: conteos().rechazada },
-          { key: 'cancelada', label: 'Canceladas', count: conteos().cancelada }
+          { key: 'cancelada', label: 'Canceladas', count: conteos().cancelada },
         ];
         track tab.key
       ) {
@@ -295,6 +295,14 @@
                   >
                     Comprobante QR (10 min)
                   </button>
+                  <button
+                    type="button"
+                    class="paper-btn"
+                    [disabled]="descargandoPdf()"
+                    (click)="descargarPdf(item)"
+                  >
+                    {{ descargandoPdf() ? 'Descargando PDF...' : 'Descargar PDF' }}
+                  </button>
                 </div>
               }
 
@@ -369,10 +377,4 @@
       </div>
     }
   </app-drawer>
-
-  <app-comprobante-qr-modal
-    [(open)]="qrOpen"
-    tipo="justificacion"
-    [tramiteId]="qrTramiteId()"
-  />
 </section>

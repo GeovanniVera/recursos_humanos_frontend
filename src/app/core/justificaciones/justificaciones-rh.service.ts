@@ -23,6 +23,12 @@ export class JustificacionesRhService {
     return this.http.get<ListadoJustificacionesRhResponse>(this.baseUrl, { params });
   }
 
+  descargarPdf(folio: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${encodeURIComponent(folio)}/pdf`, {
+      responseType: 'blob',
+    });
+  }
+
   resolver(
     id: number,
     accion: 'aprobar' | 'rechazar' | 'cancelar',
