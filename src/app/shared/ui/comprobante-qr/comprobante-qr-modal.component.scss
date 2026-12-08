@@ -73,8 +73,8 @@
 }
 
 .qr-svg {
-  width: 180px;
-  height: 180px;
+  width: 220px;
+  height: 220px;
   display: block;
 }
 
@@ -102,42 +102,10 @@
   color: var(--color-accent);
 }
 
-.hash-line {
-  font: var(--text-label);
-  color: var(--color-text-secondary);
-  word-break: break-all;
-}
-
-.step1-actions,
-.step2-actions {
+.step1-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.step2-screen {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.verify-summary {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  border: var(--border-width) solid var(--color-border-default);
-  background: var(--color-surface-glass);
-
-  p {
-    margin: 0;
-    font: var(--text-body);
-  }
-}
-
-.print-sheet {
-  display: none;
 }
 
 @media print {
@@ -164,125 +132,5 @@
 
   .qr-shell {
     padding: 0;
-  }
-
-  .print-sheet {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    background: var(--print-paper);
-    color: var(--print-ink);
-    font-size: 12px;
-    line-height: 1.4;
-  }
-
-  .sheet-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    border-bottom: 2px solid var(--print-ink);
-    padding-bottom: 8px;
-  }
-
-  .sheet-logo {
-    width: 48px;
-    height: 48px;
-    flex-shrink: 0;
-  }
-
-  .sheet-org {
-    flex: 1;
-  }
-
-  .org-name {
-    font-weight: 700;
-    font-size: 13px;
-  }
-
-  .org-dept {
-    font-size: 11px;
-  }
-
-  .sheet-folio {
-    text-align: right;
-    font-size: 11px;
-  }
-
-  .sheet-title {
-    margin: 0;
-    text-align: center;
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  .sheet-box {
-    border: 1px solid var(--print-ink);
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .sheet-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  .sheet-sub {
-    font-weight: 700;
-    font-size: 11px;
-  }
-
-  .radio-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px;
-  }
-
-  .radio-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .radio-svg {
-    width: 14px;
-    height: 14px;
-  }
-
-  .sheet-signatures {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 32px;
-    margin-top: 36px;
-  }
-
-  .sig-col {
-    text-align: center;
-  }
-
-  .sig-line {
-    border-top: 1px solid var(--print-ink);
-    margin-bottom: 4px;
-  }
-
-  .sig-label {
-    font-weight: 700;
-    font-size: 11px;
-  }
-
-  .sig-sub {
-    font-size: 10px;
-  }
-
-  .sheet-footer {
-    display: flex;
-    justify-content: space-between;
-    font-size: 9px;
-    border-top: 1px solid var(--print-ink);
-    padding-top: 6px;
-    margin-top: 12px;
   }
 }

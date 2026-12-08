@@ -1,0 +1,116 @@
+<main class="verify-page">
+  <section class="verify-card" aria-label="Validación de comprobante digital">
+    <div class="verify-accent-bar" aria-hidden="true"></div>
+
+    <div class="verify-watermark" aria-hidden="true">
+      <img
+        class="verify-watermark-img"
+        src="/brand/logo-edomex.svg"
+        alt=""
+      />
+    </div>
+
+    <header class="verify-topbar">
+      <div class="verify-brand">
+        <img
+          class="verify-utn-logo"
+          src="/brand/logo-utn.svg"
+          alt="Logotipo Universidad Tecnológica de Nezahualcóyotl"
+        />
+        <div class="verify-title-wrap">
+          <span class="verify-eyebrow">Universidad Tecnológica de Nezahualcóyotl</span>
+          <h1 class="verify-title">Validación de Comprobante Digital</h1>
+          <p class="verify-subtitle">Departamento de Recursos Humanos · Verificación Oficial</p>
+        </div>
+      </div>
+
+      <span class="verify-seal">
+        <span class="verify-seal-dot" aria-hidden="true"></span>
+        <span>Portal Oficial</span>
+      </span>
+    </header>
+
+    <div class="verify-content">
+      @if (loading()) {
+        <div class="verify-loading">Validando autenticidad en servidor...</div>
+      } @else if (verificacion(); as ver) {
+        <app-alert-banner
+          [variant]="ver.valido ? 'success' : 'error'"
+          [title]="ver.valido ? 'Documento Auténtico · Verificado por UTN' : 'Documento Inválido'"
+          [message]="ver.message"
+        />
+
+        @if (formato(); as doc) {
+          <div class="verify-summary">
+            <dl class="verify-grid">
+              <div class="verify-field">
+                <dt class="verify-field-label">Folio</dt>
+                <dd class="verify-field-value verify-folio">{{ doc.folio }}</dd>
+              </div>
+
+              <div class="verify-field">
+                <dt class="verify-field-label">Estatus actual</dt>
+                <dd class="verify-field-value">
+                  <span class="verify-status-chip" [class.is-valid]="ver.valido">
+                    {{ doc.estado }}
+                  </span>
+                </dd>
+              </div>
+
+              <div class="verify-field is-wide">
+                <dt class="verify-field-label">Titular</dt>
+                <dd class="verify-field-value">{{ doc.trabajador.nombre }}</dd>
+              </div>
+
+              <div class="verify-field">
+                <dt class="verify-field-label">Adscripción</dt>
+                <dd class="verify-field-value">{{ doc.trabajador.adscripcion }}</dd>
+              </div>
+
+              <div class="verify-field">
+                <dt class="verify-field-label">Fecha del trámite</dt>
+                <dd class="verify-field-value">
+                  {{ doc.tipo_tramite === 'justificacion' ? doc.fecha_incidencia : doc.fecha_solicitada }}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        } @else if (ver.data?.folio || ver.data?.estado_actual) {
+          <div class="verify-summary">
+            <dl class="verify-grid">
+              @if (ver.data?.folio) {
+                <div class="verify-field">
+                  <dt class="verify-field-label">Folio</dt>
+                  <dd class="verify-field-value verify-folio">{{ ver.data?.folio }}</dd>
+                </div>
+              }
+              @if (ver.data?.estado_actual) {
+                <div class="verify-field">
+                  <dt class="verify-field-label">Estatus actual</dt>
+                  <dd class="verify-field-value">
+                    <span class="verify-status-chip">{{ ver.data?.estado_actual }}</span>
+                  </dd>
+                </div>
+              }
+            </dl>
+          </div>
+        }
+
+        <footer class="verify-footer">
+          <p class="verify-footnote">
+            Comprobante validado mediante código QR oficial · UTN Estado de México
+          </p>
+          <div class="verify-actions">
+            <app-button
+              type="button"
+              [disabled]="ver.valido === false"
+              (click)="imprimirFormato()"
+            >
+              Imprimir Formato
+            </app-button>
+          </div>
+        </footer>
+      }
+    </div>
+  </section>
+</main>
