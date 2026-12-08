@@ -92,7 +92,7 @@
           { key: 'pendiente', label: 'Pendientes', count: conteos().pendiente },
           { key: 'aprobada', label: 'Aprobadas', count: conteos().aprobada },
           { key: 'rechazada', label: 'Rechazadas', count: conteos().rechazada },
-          { key: 'cancelada', label: 'Canceladas', count: conteos().cancelada }
+          { key: 'cancelada', label: 'Canceladas', count: conteos().cancelada },
         ];
         track tab.key
       ) {
@@ -241,8 +241,13 @@
 
           @if (item.estado === 'aprobada') {
             <div class="drawer-actions">
-              <app-button type="button" (click)="abrirComprobanteQr(item.id)">
-                Comprobante QR (10 min)
+              <app-button
+                type="button"
+                [loading]="descargandoPdf()"
+                [disabled]="descargandoPdf()"
+                (click)="descargarPdf(item)"
+              >
+                Descargar PDF
               </app-button>
             </div>
           }
@@ -295,11 +300,7 @@
                   >
                     Confirmar {{ accion }}
                   </app-button>
-                  <app-button
-                    type="button"
-                    variant="secondary"
-                    (click)="accionPendiente.set(null)"
-                  >
+                  <app-button type="button" variant="secondary" (click)="accionPendiente.set(null)">
                     Cerrar
                   </app-button>
                 </div>
@@ -310,10 +311,4 @@
       </div>
     }
   </app-drawer>
-
-  <app-comprobante-qr-modal
-    [(open)]="qrOpen"
-    tipo="justificacion"
-    [tramiteId]="qrTramiteId()"
-  />
 </section>
