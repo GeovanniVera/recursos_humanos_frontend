@@ -112,8 +112,4 @@ export class VerificarQrPage {
         },
       });
   }
-
-  imprimirFormato(): void {
-    window.print();
-  }
 }

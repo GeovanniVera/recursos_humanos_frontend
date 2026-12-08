@@ -97,7 +97,7 @@ describe('VerificarQrPage', () => {
     pdfReq.flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
   });
 
-  it('muestra error y deshabilita Imprimir Formato cuando el token es invalido o expiro', async () => {
+  it('muestra error y no muestra boton de descarga cuando el token es invalido o expiro', async () => {
     const fixture = await createWithToken('tok-expirado');
     const req = httpMock.expectOne(`${environment.apiBaseUrl}/v1/verificar/tok-expirado`);
     req.flush(
@@ -116,10 +116,6 @@ describe('VerificarQrPage', () => {
     const text = el.textContent ?? '';
     expect(text).toContain('Documento Inválido');
     expect(text).toContain('El código QR ha expirado');
-
-    const btn = Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
-      (b.textContent ?? '').includes('Imprimir Formato'),
-    );
-    expect(btn?.disabled).toBe(true);
+    expect(el.querySelectorAll('button').length).toBe(0);
   });
 });

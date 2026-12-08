@@ -44,6 +44,17 @@
           <div class="verify-summary">
             <dl class="verify-grid">
               <div class="verify-field">
+                <dt class="verify-field-label">Tipo de trámite</dt>
+                <dd class="verify-field-value">
+                  {{
+                    doc.tipo_tramite === 'justificacion'
+                      ? 'Justificación de Incidencia'
+                      : (doc.nombre_tramite || 'Día Económico · Voucher Digital')
+                  }}
+                </dd>
+              </div>
+
+              <div class="verify-field">
                 <dt class="verify-field-label">Folio</dt>
                 <dd class="verify-field-value verify-folio">{{ doc.folio }}</dd>
               </div>
@@ -102,10 +113,14 @@
 
         <footer class="verify-footer">
           <p class="verify-footnote">
-            Comprobante validado mediante código QR oficial · UTN Estado de México
+            @if (formato()?.tipo_tramite === 'dia_economico') {
+              Voucher digital validado mediante código QR oficial · UTN Estado de México (uso informativo)
+            } @else {
+              Comprobante validado mediante código QR oficial · UTN Estado de México
+            }
           </p>
-          <div class="verify-actions">
-            @if (formato()?.tipo_tramite === 'justificacion') {
+          @if (formato()?.tipo_tramite === 'justificacion') {
+            <div class="verify-actions">
               <app-button
                 type="button"
                 [disabled]="ver.valido === false || descargandoPdf()"
@@ -113,16 +128,8 @@
               >
                 {{ descargandoPdf() ? 'Descargando PDF...' : 'Descargar PDF' }}
               </app-button>
-            } @else {
-              <app-button
-                type="button"
-                [disabled]="ver.valido === false"
-                (click)="imprimirFormato()"
-              >
-                Imprimir Formato
-              </app-button>
-            }
-          </div>
+            </div>
+          }
         </footer>
       }
     </div>
