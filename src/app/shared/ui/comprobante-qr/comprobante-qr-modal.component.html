@@ -1,0 +1,208 @@
+<dialog #qrDialog class="qr-dialog" (cancel)="$event.preventDefault(); cerrar()">
+  <div class="qr-shell">
+    <header class="qr-topbar no-print">
+      <div class="qr-title-wrap">
+        <span class="qr-eyebrow">Comprobante Digital UTN · Dos Pasos</span>
+        <h2 class="qr-title">
+          {{ step() === 1 ? 'Paso 1 · Tarjeta QR Efímera (10 min)' : 'Paso 2 · Validación y Formato Único' }}
+        </h2>
+      </div>
+      <div class="qr-head-actions">
+        @if (step() === 1) {
+          <span class="countdown-pill">Expira en {{ countdownText() }}</span>
+          <app-button type="button" variant="secondary" [disabled]="loading()" (click)="generar()">
+            Renovar
+          </app-button>
+        }
+        <app-button type="button" variant="secondary" (click)="cerrar()">Cerrar</app-button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="no-print qr-pad">
+        <app-alert-banner variant="error" title="Error" [message]="error()!" />
+      </div>
+    } @else if (loading()) {
+      <div class="no-print qr-pad">Generando token efímero de verificación...</div>
+    } @else if (formato(); as doc) {
+      @if (step() === 1) {
+        <div class="step1-card">
+          <div class="qr-svg-box">
+            <svg
+              viewBox="0 0 29 29"
+              class="qr-svg"
+              shape-rendering="crispEdges"
+              aria-label="Código QR de verificación"
+            >
+              <rect x="0" y="0" width="29" height="29" class="qr-bg" />
+              @for (cell of qrCells(); track $index) {
+                <rect [attr.x]="cell.x" [attr.y]="cell.y" width="1" height="1" class="qr-fg" />
+              }
+            </svg>
+          </div>
+
+          <div class="qr-meta">
+            <p class="folio-line">{{ doc.folio }}</p>
+            <p><strong>Titular:</strong> {{ doc.trabajador.nombre }}</p>
+            <p><strong>No. Empleado:</strong> {{ doc.trabajador.num_empleado }}</p>
+            <p>
+              <strong>Fecha:</strong>
+              {{ doc.tipo_tramite === 'justificacion' ? doc.fecha_incidencia : doc.fecha_solicitada }}
+            </p>
+            <p class="hash-line"><strong>Hash SHA-256:</strong> {{ datosHash() }}</p>
+          </div>
+
+          <div class="step1-actions no-print">
+            <app-button type="button" variant="secondary" (click)="imprimir()">
+              Imprimir QR
+            </app-button>
+            <app-button type="button" (click)="irAValidacion()">
+              Abrir Formato y Validación →
+            </app-button>
+          </div>
+        </div>
+      } @else {
+        <div class="step2-screen no-print">
+          @if (verifying()) {
+            <div class="qr-pad">Validando autenticidad en servidor...</div>
+          } @else if (verificacion(); as ver) {
+            <app-alert-banner
+              [variant]="ver.valido ? 'success' : 'error'"
+              [title]="ver.valido ? 'Documento Auténtico · Verificado por UTN' : 'Documento Inválido'"
+              [message]="ver.message"
+            />
+          }
+
+          <div class="verify-summary">
+            <p><strong>Folio:</strong> {{ doc.folio }}</p>
+            <p><strong>Titular:</strong> {{ doc.trabajador.nombre }}</p>
+            <p><strong>Adscripción:</strong> {{ doc.trabajador.adscripcion }}</p>
+            <p>
+              <strong>Fecha del trámite:</strong>
+              {{ doc.tipo_tramite === 'justificacion' ? doc.fecha_incidencia : doc.fecha_solicitada }}
+            </p>
+            <p><strong>Estatus actual:</strong> {{ doc.estado }}</p>
+            <p class="hash-line"><strong>Hash:</strong> {{ datosHash() }}</p>
+          </div>
+
+          <div class="step2-actions">
+            <app-button type="button" variant="secondary" (click)="volverAQr()">
+              ← Ver Código QR
+            </app-button>
+            <app-button type="button" [disabled]="verificacion()?.valido === false" (click)="imprimir()">
+              Imprimir Formato
+            </app-button>
+          </div>
+        </div>
+
+        <article id="printableFormatSheet" class="print-sheet">
+          <div class="sheet-header">
+            <svg viewBox="0 0 64 64" class="sheet-logo" aria-hidden="true">
+              <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="3" />
+              <circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="2" />
+              <text x="32" y="37" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">
+                UTN
+              </text>
+            </svg>
+            <div class="sheet-org">
+              <div class="org-name">UNIVERSIDAD TECNOLÓGICA DE NEZAHUALCÓYOTL</div>
+              <div class="org-dept">Departamento de Recursos Humanos</div>
+            </div>
+            <div class="sheet-folio">
+              <div><strong>Folio:</strong> {{ doc.folio }}</div>
+              <div><strong>Fecha solicitud:</strong> {{ doc.fecha_solicitud }}</div>
+            </div>
+          </div>
+
+          <h1 class="sheet-title">
+            {{
+              doc.tipo_tramite === 'justificacion'
+                ? 'FORMATO ÚNICO DE JUSTIFICACIÓN DE INCIDENCIAS'
+                : 'SOLICITUD DE ' + (doc.nombre_tramite ?? 'DÍA ECONÓMICO').toUpperCase()
+            }}
+          </h1>
+
+          <div class="sheet-box">
+            <div class="sheet-row">
+              <span><strong>Nombre:</strong> {{ doc.trabajador.nombre }}</span>
+              <span><strong>No. De empleado:</strong> {{ doc.trabajador.num_empleado }}</span>
+            </div>
+            <div class="sheet-row">
+              <span><strong>Adscripción:</strong> {{ doc.trabajador.adscripcion }}</span>
+              <span><strong>Puesto:</strong> {{ doc.trabajador.puesto }}</span>
+            </div>
+          </div>
+
+          @if (doc.tipo_tramite === 'justificacion') {
+            <div class="sheet-box">
+              <div class="sheet-sub">TIPO DE INCIDENCIA</div>
+              <div class="radio-grid">
+                @for (inc of incidenciasFormato; track inc) {
+                  <span class="radio-item">
+                    <svg viewBox="0 0 14 14" class="radio-svg" aria-hidden="true">
+                      <circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.4" />
+                      @if (doc.tipo_incidencia === inc) {
+                        <circle cx="7" cy="7" r="3.6" fill="currentColor" />
+                      }
+                    </svg>
+                    <span>{{ inc }}</span>
+                  </span>
+                }
+              </div>
+
+              <div class="sheet-field">
+                <strong>FECHA DE LA INCIDENCIA:</strong> {{ doc.fecha_incidencia }}
+              </div>
+              <div class="sheet-field">
+                <strong>MOTIVO:</strong> {{ doc.motivo }}
+                @if (doc.lugar_comision) {
+                  <span> — Lugar: {{ doc.lugar_comision }}</span>
+                }
+                @if (doc.curso_lugar_nombre) {
+                  <span> — Curso: {{ doc.curso_lugar_nombre }}</span>
+                }
+                @if (doc.especificar_otro) {
+                  <span> — {{ doc.especificar_otro }}</span>
+                }
+              </div>
+              <div class="sheet-field">
+                <strong>Notas:</strong> {{ doc.notas || 'Sin notas adicionales' }}
+              </div>
+            </div>
+          } @else {
+            <div class="sheet-box">
+              <div class="sheet-field">
+                <strong>TRÁMITE:</strong> {{ doc.nombre_tramite }}
+              </div>
+              <div class="sheet-field">
+                <strong>FECHA SOLICITADA:</strong> {{ doc.fecha_solicitada }}
+              </div>
+              <div class="sheet-field">
+                <strong>Observaciones de Recursos Humanos:</strong>
+                {{ doc.observaciones_admin || 'Autorizado conforme a normatividad vigente.' }}
+              </div>
+            </div>
+          }
+
+          <div class="sheet-signatures">
+            <div class="sig-col">
+              <div class="sig-line"></div>
+              <div class="sig-label">Firma de conocimiento</div>
+              <div class="sig-sub">Nombre y firma del jefe inmediato</div>
+            </div>
+            <div class="sig-col">
+              <div class="sig-line"></div>
+              <div class="sig-label">Firma de quien solicita</div>
+              <div class="sig-sub">{{ doc.trabajador.nombre }}</div>
+            </div>
+          </div>
+
+          <footer class="sheet-footer">
+            <span>c.c.p. Departamento de Recursos Humanos / Interesado</span>
+            <span>Hash: {{ datosHash() }}</span>
+          </footer>
+        </article>
+      }
+    }
+  </div>
+</dialog>

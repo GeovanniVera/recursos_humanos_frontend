@@ -1,0 +1,234 @@
+@use '../../../styles/breakpoints' as bp;
+
+.reglas-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.tab-btn {
+  min-height: var(--space-8);
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  border-bottom: var(--border-width) solid var(--color-border-default);
+  background: var(--color-surface-ghost);
+  color: var(--color-text-secondary);
+  font: var(--text-nav-branch);
+  cursor: pointer;
+
+  &.is-active,
+  &:hover {
+    color: var(--color-text-primary);
+  }
+
+  &.is-active {
+    border-bottom-color: var(--color-accent);
+  }
+}
+
+.cct-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) 1fr;
+  gap: var(--space-5);
+  align-items: start;
+
+  @include bp.down(bp.$bp-md) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dias-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-5);
+}
+
+.card-panel {
+  background: var(--color-surface-glass);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.cat-badge {
+  font: var(--text-label);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: var(--border-width) solid var(--color-border-default);
+  background: var(--color-surface-overlay);
+  color: var(--color-accent);
+}
+
+.panel-title {
+  margin: 0 0 var(--space-1);
+  font: var(--text-title);
+  color: var(--color-text-heading);
+}
+
+.panel-desc {
+  margin: 0 0 var(--space-4);
+  font: var(--text-body);
+  color: var(--color-text-secondary);
+}
+
+.form-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+
+  label {
+    font: var(--text-label);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+
+  input,
+  select {
+    width: 100%;
+    min-height: var(--space-8);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-overlay);
+    color: var(--color-text-primary);
+    font: var(--text-body);
+  }
+}
+
+.field-error {
+  font: var(--text-label);
+  color: var(--color-accent);
+}
+
+.form-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.table-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.filter-pills {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.pill-btn {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: var(--border-width) solid var(--color-border-default);
+  background: var(--color-surface-ghost);
+  color: var(--color-text-secondary);
+  font: var(--text-label);
+  cursor: pointer;
+
+  &.is-active {
+    background: var(--color-surface-overlay);
+    border-color: var(--color-accent);
+    color: var(--color-text-primary);
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-body);
+
+  th,
+  td {
+    padding: var(--space-3) var(--space-2);
+    text-align: left;
+    border-bottom: var(--border-width) solid var(--color-border-default);
+  }
+
+  th {
+    font: var(--text-label);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+
+  tr.is-inactive {
+    opacity: 0.6;
+  }
+}
+
+.capitalize {
+  text-transform: capitalize;
+}
+
+.motivo-main {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.motivo-sub {
+  font: var(--text-label);
+  color: var(--color-text-secondary);
+}
+
+.actions-cell {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.link-btn {
+  background: var(--color-surface-ghost);
+  border: none;
+  padding: 0;
+  color: var(--color-accent);
+  font: var(--text-label);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.empty-cell {
+  text-align: center;
+  padding: var(--space-5);
+  color: var(--color-text-secondary);
+}

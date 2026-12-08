@@ -228,6 +228,27 @@ export class Sidebar {
     return rol === 'SUPER_ADMIN' || rol === 'SISTEMAS';
   });
 
+  readonly puedeVerReglas = computed(() => {
+    if ((this.auth.permisos?.().size ?? 0) > 0) {
+      return this.auth.tienePermiso('reglas.ver');
+    }
+    return true;
+  });
+
+  readonly puedeVerJustificacionesRh = computed(() => {
+    if ((this.auth.permisos?.().size ?? 0) > 0) {
+      return this.auth.tienePermiso('justificaciones.ver');
+    }
+    return true;
+  });
+
+  readonly puedeVerDiasEconomicosRh = computed(() => {
+    if ((this.auth.permisos?.().size ?? 0) > 0) {
+      return this.auth.tienePermiso('dias_economicos.ver');
+    }
+    return true;
+  });
+
   private puedeRecibirAlertasComunicados(): boolean {
     if ((this.auth.permisos?.().size ?? 0) === 0) {
       return true;

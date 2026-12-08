@@ -141,6 +141,42 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admin/reglas',
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Reglas CCT y Días Económicos',
+          permisos: ['reglas.ver'],
+        },
+        loadComponent: () =>
+          import('./features/reglas-config/reglas-config-page.component').then(
+            (m) => m.ReglasConfigPage,
+          ),
+      },
+      {
+        path: 'operacion/justificaciones',
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Bandeja de Justificaciones',
+          permisos: ['justificaciones.ver'],
+        },
+        loadComponent: () =>
+          import('./features/operacion/justificaciones/rh-justificaciones-page.component').then(
+            (m) => m.RhJustificacionesPage,
+          ),
+      },
+      {
+        path: 'operacion/dias-economicos',
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Días Económicos',
+          permisos: ['dias_economicos.ver'],
+        },
+        loadComponent: () =>
+          import('./features/operacion/dias-economicos/rh-dias-economicos-page.component').then(
+            (m) => m.RhDiasEconomicosPage,
+          ),
+      },
+      {
         path: 'admin/usuarios',
         canActivate: [permisoGuard],
         data: {

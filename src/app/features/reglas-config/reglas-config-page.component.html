@@ -1,0 +1,327 @@
+<section class="reglas-page">
+  <app-page-header
+    eyebrow="Configuración Sprint 2"
+    title="Reglas CCT/RIT y Días Económicos"
+    subtitle="Administración de topes de justificaciones por categoría y ventanas temporales parametrizables."
+  />
+
+  @if (!puedeGestionar()) {
+    <app-alert-banner
+      variant="info"
+      title="Modo solo lectura"
+      message="Tu perfil puede consultar las reglas vigentes, pero no tiene permiso para modificar topes ni ventanas."
+    />
+  }
+
+  @if (error()) {
+    <app-alert-banner variant="error" title="Error de carga" [message]="error()!" />
+  }
+
+  <div class="tabs-bar" role="tablist" aria-label="Configuración de reglas">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'cct'"
+      class="tab-btn"
+      [class.is-active]="activeTab() === 'cct'"
+      (click)="activeTab.set('cct')"
+    >
+      Reglas CCT / RIT (Justificaciones)
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'dias'"
+      class="tab-btn"
+      [class.is-active]="activeTab() === 'dias'"
+      (click)="activeTab.set('dias')"
+    >
+      Parámetros y Ventanas de Días Económicos
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="card-panel">Cargando configuración vigente...</div>
+  } @else if (activeTab() === 'cct') {
+    <div class="cct-grid">
+      @if (puedeGestionar()) {
+        <form class="card-panel form-panel" [formGroup]="formCct" (ngSubmit)="guardarReglaCct()">
+          <h2 class="panel-title">
+            {{ editingRegla() ? 'Editar regla #' + editingRegla()!.id : 'Nueva regla / actualizar tope' }}
+          </h2>
+          <p class="panel-desc">
+            Las reglas existentes nunca se eliminan físicamente; cada cambio queda asentado en bitácora.
+          </p>
+
+          <div class="field">
+            <label for="cct-categoria">Categoría CCT</label>
+            <select id="cct-categoria" formControlName="categoria">
+              <option value="docente">Docente</option>
+              <option value="administrativo">Administrativo</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="cct-motivo">Motivo / Tipo</label>
+            <input
+              id="cct-motivo"
+              type="text"
+              formControlName="motivo_tipo"
+              placeholder="Ej. Artículo 7 del RIT"
+            />
+            @if (formCct.controls.motivo_tipo.touched && formCct.controls.motivo_tipo.invalid) {
+              <span class="field-error">Ingresa un motivo válido (máx. 100 caracteres).</span>
+            }
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="cct-periodo">Periodo</label>
+              <select id="cct-periodo" formControlName="periodo">
+                <option value="cuatrimestre">Cuatrimestre</option>
+                <option value="anio">Año calendario</option>
+                <option value="mes">Mensual</option>
+                <option value="sin_limite">Sin límite</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="cct-limite">Tope máximo</label>
+              <input id="cct-limite" type="number" min="1" formControlName="limite" />
+              @if (formCct.controls.limite.touched && formCct.controls.limite.invalid) {
+                <span class="field-error">Debe ser mayor a 0.</span>
+              }
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="cct-cita">Cita legal (opcional)</label>
+            <input
+              id="cct-cita"
+              type="text"
+              formControlName="cita_legal"
+              placeholder="Ej. Artículo 7 del RIT"
+            />
+          </div>
+
+          <div class="form-actions">
+            <app-button type="submit" [disabled]="savingCct()">
+              {{ savingCct() ? 'Guardando...' : editingRegla() ? 'Actualizar regla' : 'Guardar regla' }}
+            </app-button>
+            @if (editingRegla()) {
+              <app-button type="button" variant="secondary" (click)="cancelarEdicion()">
+                Cancelar
+              </app-button>
+            }
+          </div>
+        </form>
+      }
+
+      <div class="card-panel table-panel">
+        <div class="table-header">
+          <h2 class="panel-title">Catálogo de Reglas CCT / RIT</h2>
+          <div class="filter-pills">
+            <button
+              type="button"
+              class="pill-btn"
+              [class.is-active]="filtroCategoriaCct() === 'todas'"
+              (click)="filtroCategoriaCct.set('todas')"
+            >
+              Todas
+            </button>
+            <button
+              type="button"
+              class="pill-btn"
+              [class.is-active]="filtroCategoriaCct() === 'docente'"
+              (click)="filtroCategoriaCct.set('docente')"
+            >
+              Docente
+            </button>
+            <button
+              type="button"
+              class="pill-btn"
+              [class.is-active]="filtroCategoriaCct() === 'administrativo'"
+              (click)="filtroCategoriaCct.set('administrativo')"
+            >
+              Administrativo
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="rules-table">
+            <thead>
+              <tr>
+                <th>Categoría</th>
+                <th>Motivo</th>
+                <th>Periodo</th>
+                <th>Tope</th>
+                <th>Estado</th>
+                @if (puedeGestionar()) {
+                  <th>Acciones</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (regla of reglasCctFiltradas(); track regla.id) {
+                <tr [class.is-inactive]="!regla.activo">
+                  <td class="capitalize">{{ regla.categoria }}</td>
+                  <td>
+                    <div class="motivo-main">{{ regla.motivo_tipo }}</div>
+                    @if (regla.cita_legal) {
+                      <div class="motivo-sub">{{ regla.cita_legal }}</div>
+                    }
+                  </td>
+                  <td>{{ etiquetaPeriodo(regla.periodo) }}</td>
+                  <td>{{ regla.limite ?? 'Sin límite' }}</td>
+                  <td>
+                    <app-status-pill [estado]="regla.activo ? 'activo' : 'baja'">
+                      {{ regla.activo ? 'Activa' : 'Inactiva' }}
+                    </app-status-pill>
+                  </td>
+                  @if (puedeGestionar()) {
+                    <td class="actions-cell">
+                      <button type="button" class="link-btn" (click)="editarRegla(regla)">
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        class="link-btn"
+                        [disabled]="togglingId() === regla.id"
+                        (click)="toggleEstado(regla)"
+                      >
+                        {{ regla.activo ? 'Desactivar' : 'Reactivar' }}
+                      </button>
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="puedeGestionar() ? 6 : 5" class="empty-cell">
+                    No hay reglas registradas para este filtro.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="dias-grid">
+      <form
+        class="card-panel form-panel"
+        [formGroup]="formDiasDocente"
+        (ngSubmit)="guardarParametrosDias('docente')"
+      >
+        <div class="card-head">
+          <h2 class="panel-title">{{ reglaDocente()?.nombre_tramite ?? 'Días con Goce de Sueldo' }}</h2>
+          <span class="cat-badge">Docente</span>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="doc-anio">Tope anual (días)</label>
+            <input id="doc-anio" type="number" min="1" formControlName="tope_anio" />
+          </div>
+          <div class="field">
+            <label for="doc-mes">Tope mensual (días)</label>
+            <input id="doc-mes" type="number" min="1" formControlName="tope_mes" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="doc-cons">Máx. días consecutivos</label>
+            <input id="doc-cons" type="number" min="1" formControlName="tope_consecutivos" />
+          </div>
+          <div class="field">
+            <label for="doc-ant">Antigüedad mínima (meses)</label>
+            <input id="doc-ant" type="number" min="0" formControlName="antiguedad_meses" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="doc-atras">Días hacia atrás permitidos</label>
+            <input id="doc-atras" type="number" min="0" formControlName="ventana_dias_atras" />
+          </div>
+          <div class="field">
+            <label for="doc-adelante">Días a futuro permitidos</label>
+            <input id="doc-adelante" type="number" min="0" formControlName="ventana_dias_adelante" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="doc-cita">Cita legal</label>
+          <input id="doc-cita" type="text" formControlName="cita_legal" />
+        </div>
+
+        @if (puedeGestionar()) {
+          <div class="form-actions">
+            <app-button type="submit" [disabled]="savingDocente()">
+              {{ savingDocente() ? 'Guardando...' : 'Guardar parámetros Docente' }}
+            </app-button>
+          </div>
+        }
+      </form>
+
+      <form
+        class="card-panel form-panel"
+        [formGroup]="formDiasAdmin"
+        (ngSubmit)="guardarParametrosDias('administrativo')"
+      >
+        <div class="card-head">
+          <h2 class="panel-title">{{ reglaAdmin()?.nombre_tramite ?? 'Días Económicos' }}</h2>
+          <span class="cat-badge">Administrativo</span>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="adm-anio">Tope anual (días)</label>
+            <input id="adm-anio" type="number" min="1" formControlName="tope_anio" />
+          </div>
+          <div class="field">
+            <label for="adm-mes">Tope mensual (días)</label>
+            <input id="adm-mes" type="number" min="1" formControlName="tope_mes" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="adm-cons">Máx. días consecutivos</label>
+            <input id="adm-cons" type="number" min="1" formControlName="tope_consecutivos" />
+          </div>
+          <div class="field">
+            <label for="adm-ant">Antigüedad mínima (meses)</label>
+            <input id="adm-ant" type="number" min="0" formControlName="antiguedad_meses" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="adm-atras">Días hacia atrás permitidos</label>
+            <input id="adm-atras" type="number" min="0" formControlName="ventana_dias_atras" />
+          </div>
+          <div class="field">
+            <label for="adm-adelante">Días a futuro permitidos</label>
+            <input id="adm-adelante" type="number" min="0" formControlName="ventana_dias_adelante" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="adm-cita">Cita legal</label>
+          <input id="adm-cita" type="text" formControlName="cita_legal" />
+        </div>
+
+        @if (puedeGestionar()) {
+          <div class="form-actions">
+            <app-button type="submit" [disabled]="savingAdmin()">
+              {{ savingAdmin() ? 'Guardando...' : 'Guardar parámetros Administrativo' }}
+            </app-button>
+          </div>
+        }
+      </form>
+    </div>
+  }
+</section>
