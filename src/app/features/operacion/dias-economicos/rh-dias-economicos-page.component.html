@@ -164,112 +164,165 @@
     [open]="seleccionada() !== null"
     (openChange)="!$event && cerrarDrawer()"
     [title]="'Solicitud · ' + (seleccionada()?.folio ?? '')"
+    [bare]="true"
+    side="right"
     size="lg"
   >
     @if (seleccionada(); as item) {
-      <div class="drawer-body">
-        <div class="drawer-section">
-          <h3>01 · Datos del Trabajador</h3>
-          <p><strong>Nombre:</strong> {{ item.empleado?.nombre }}</p>
-          <p><strong>No. Empleado:</strong> {{ item.empleado?.num_empleado }}</p>
-          <p><strong>Categoría:</strong> {{ item.empleado?.categoria_cct?.tipo }}</p>
-          <p><strong>Adscripción:</strong> {{ item.empleado?.area?.nombre ?? 'N/D' }}</p>
+      <div class="cuaderno">
+        <div class="bar">
+          <p class="bar-title">{{ item.folio }} · {{ item.empleado?.nombre }}</p>
+          <button type="button" class="action" (click)="cerrarDrawer()">Cerrar</button>
         </div>
 
-        <div class="drawer-section">
-          <h3>02 · Detalle del Trámite y Saldos</h3>
-          <p><strong>Trámite:</strong> {{ item.nombre_tramite }}</p>
-          <p><strong>Fecha solicitada:</strong> {{ item.fecha_solicitada }}</p>
-          <p><strong>Fecha de registro:</strong> {{ item.fecha_solicitud }}</p>
-          @if (item.saldo_dias?.configurada) {
-            <p>
-              <strong>Saldo anual:</strong>
-              {{ item.saldo_dias?.disponibles_anio }} / {{ item.saldo_dias?.tope_anio }} disponibles
-            </p>
-            <p>
-              <strong>Saldo mensual:</strong>
-              {{ item.saldo_dias?.disponibles_mes }} / {{ item.saldo_dias?.tope_mes }} disponibles
-            </p>
-          }
-        </div>
+        <div class="cover">
+          <span class="binding" aria-hidden="true"></span>
 
-        <div class="drawer-section">
-          <h3>03 · Resolución</h3>
-          <p>
-            <strong>Estado actual:</strong>
-            <app-status-pill [estado]="pillTone(item.estado)">{{ item.estado }}</app-status-pill>
-          </p>
-          @if (item.observaciones_admin) {
-            <p><strong>Motivo / Observaciones:</strong> {{ item.observaciones_admin }}</p>
-          }
+          <div class="sheet">
+            <span
+              class="stamp"
+              [class.is-ok]="item.estado === 'autorizado'"
+              [class.is-warn]="item.estado === 'pendiente'"
+              [class.is-bad]="item.estado === 'rechazado' || item.estado === 'cancelado'"
+            >
+              {{ item.estado }}
+            </span>
 
-          @if (item.estado === 'autorizado') {
-            <div class="drawer-actions">
-              <app-button type="button" (click)="abrirComprobanteQr(item.id)">
-                Comprobante QR (10 min)
-              </app-button>
-            </div>
-          }
+            <header class="sheet-head">
+              <p class="head-overline">{{ item.nombre_tramite }}</p>
+              <h2 class="head-title">{{ item.empleado?.nombre }}</h2>
+              <p class="head-meta">
+                Folio {{ item.folio }} · Fecha solicitada {{ item.fecha_solicitada }}
+              </p>
+            </header>
 
-          @if (item.estado === 'cancelado') {
-            <app-alert-banner
-              variant="warning"
-              title="Registro cancelado (terminal)"
-              message="La fecha permanece ocupada y el día descontado; no admite cambios."
-            />
-          } @else if (puedeResolver()) {
-            <div class="drawer-actions">
-              @if (item.estado === 'pendiente') {
-                <app-button type="button" [disabled]="resolving()" (click)="autorizar(item)">
-                  Autorizar
-                </app-button>
-                <app-button
-                  type="button"
-                  variant="secondary"
-                  [disabled]="resolving()"
-                  (click)="accionPendiente.set('rechazar')"
-                >
-                  Rechazar
-                </app-button>
-              }
-              <app-button
-                type="button"
-                variant="secondary"
-                [disabled]="resolving()"
-                (click)="accionPendiente.set('cancelar')"
-              >
-                Cancelar trámite
-              </app-button>
-            </div>
-
-            @if (accionPendiente(); as accion) {
-              <div class="obs-box">
-                <label for="obs-dia">Motivo obligatorio ({{ accion }})</label>
-                <textarea
-                  id="obs-dia"
-                  rows="3"
-                  [ngModel]="observacionesInput()"
-                  (ngModelChange)="observacionesInput.set($event)"
-                ></textarea>
-                <div class="drawer-actions">
-                  <app-button
-                    type="button"
-                    [disabled]="resolving()"
-                    (click)="confirmarAccionConMotivo(item)"
-                  >
-                    Confirmar {{ accion }}
-                  </app-button>
-                  <app-button
-                    type="button"
-                    variant="secondary"
-                    (click)="accionPendiente.set(null)"
-                  >
-                    Cerrar
-                  </app-button>
-                </div>
+            <dl class="ficha">
+              <div class="campo">
+                <dt>No. Empleado</dt>
+                <dd>{{ item.empleado?.num_empleado }}</dd>
               </div>
+              <div class="campo">
+                <dt>Categoría CCT</dt>
+                <dd>{{ item.empleado?.categoria_cct?.tipo }}</dd>
+              </div>
+              <div class="campo">
+                <dt>Adscripción</dt>
+                <dd>{{ item.empleado?.area?.nombre ?? 'N/D' }}</dd>
+              </div>
+              <div class="campo">
+                <dt>Fecha de registro</dt>
+                <dd>{{ item.fecha_solicitud }}</dd>
+              </div>
+            </dl>
+
+            @if (item.saldo_dias?.configurada) {
+              <section class="entrada">
+                <h3 class="entrada-title">Saldos Disponibles</h3>
+                <dl class="ficha">
+                  <div class="campo">
+                    <dt>Saldo anual</dt>
+                    <dd>
+                      {{ item.saldo_dias?.disponibles_anio }} / {{ item.saldo_dias?.tope_anio }}
+                    </dd>
+                  </div>
+                  <div class="campo">
+                    <dt>Saldo mensual</dt>
+                    <dd>
+                      {{ item.saldo_dias?.disponibles_mes }} / {{ item.saldo_dias?.tope_mes }}
+                    </dd>
+                  </div>
+                </dl>
+              </section>
             }
-          }
+
+            <section class="entrada">
+              <h3 class="entrada-title">Resolución y Comprobante</h3>
+              @if (item.observaciones_admin) {
+                <p class="paper-note">
+                  <strong>Motivo / Observaciones:</strong> {{ item.observaciones_admin }}
+                </p>
+              }
+
+              @if (item.estado === 'autorizado') {
+                <div class="paper-actions">
+                  <button
+                    type="button"
+                    class="paper-btn is-primary"
+                    (click)="abrirComprobanteQr(item.id)"
+                  >
+                    Comprobante QR (10 min)
+                  </button>
+                </div>
+              }
+
+              @if (item.estado === 'cancelado') {
+                <p class="paper-note">
+                  Registro cancelado (estado terminal). La fecha permanece ocupada y el día
+                  descontado.
+                </p>
+              } @else if (puedeResolver()) {
+                <div class="paper-actions">
+                  @if (item.estado === 'pendiente') {
+                    <button
+                      type="button"
+                      class="paper-btn is-primary"
+                      [disabled]="resolving()"
+                      (click)="autorizar(item)"
+                    >
+                      Autorizar
+                    </button>
+                    <button
+                      type="button"
+                      class="paper-btn is-danger"
+                      [disabled]="resolving()"
+                      (click)="accionPendiente.set('rechazar')"
+                    >
+                      Rechazar
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="paper-btn is-danger"
+                    [disabled]="resolving()"
+                    (click)="accionPendiente.set('cancelar')"
+                  >
+                    Cancelar trámite
+                  </button>
+                </div>
+
+                @if (accionPendiente(); as accion) {
+                  <div class="paper-form">
+                    <div class="paper-field">
+                      <label for="obs-dia">Motivo obligatorio ({{ accion }})</label>
+                      <textarea
+                        id="obs-dia"
+                        rows="3"
+                        [ngModel]="observacionesInput()"
+                        (ngModelChange)="observacionesInput.set($event)"
+                      ></textarea>
+                    </div>
+                    <div class="paper-actions">
+                      <button
+                        type="button"
+                        class="paper-btn is-primary"
+                        [disabled]="resolving()"
+                        (click)="confirmarAccionConMotivo(item)"
+                      >
+                        Confirmar {{ accion }}
+                      </button>
+                      <button
+                        type="button"
+                        class="paper-btn"
+                        (click)="accionPendiente.set(null)"
+                      >
+                        Cerrar
+                      </button>
+                    </div>
+                  </div>
+                }
+              }
+            </section>
+          </div>
         </div>
       </div>
     }

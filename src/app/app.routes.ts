@@ -140,16 +140,29 @@ export const routes: Routes = [
             (m) => m.CatalogosPage,
           ),
       },
+      { path: 'admin/reglas', pathMatch: 'full', redirectTo: 'admin/reglas-rit' },
       {
-        path: 'admin/reglas',
+        path: 'admin/reglas-rit',
         canActivate: [permisoGuard],
         data: {
-          breadcrumb: 'Reglas CCT y Días Económicos',
+          breadcrumb: 'Reglas RIT',
           permisos: ['reglas.ver'],
         },
         loadComponent: () =>
-          import('./features/reglas-config/reglas-config-page.component').then(
-            (m) => m.ReglasConfigPage,
+          import('./features/reglas-config/reglas-rit-page.component').then(
+            (m) => m.ReglasRitPage,
+          ),
+      },
+      {
+        path: 'admin/reglas-dias-economicos',
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Parámetros Días Económicos',
+          permisos: ['reglas.ver'],
+        },
+        loadComponent: () =>
+          import('./features/reglas-config/reglas-dias-page.component').then(
+            (m) => m.ReglasDiasPage,
           ),
       },
       {

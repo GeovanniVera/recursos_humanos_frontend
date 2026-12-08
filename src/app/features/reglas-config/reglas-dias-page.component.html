@@ -1,0 +1,158 @@
+<section class="page">
+  <header class="head">
+    <div class="identity">
+      <p class="overline">Sistema · Días Económicos y Goce de Sueldo</p>
+      <h1 class="title">Parámetros y Ventanas de Días Económicos</h1>
+      <p class="sub">
+        Configuración de topes anuales, mensuales, consecutivos, antigüedad mínima y ventanas de
+        fechas permitidas por categoría laboral.
+      </p>
+    </div>
+
+    <div class="head-actions">
+      <app-button variant="secondary" [disabled]="loading()" (click)="cargar()">
+        Actualizar
+      </app-button>
+    </div>
+  </header>
+
+  @if (!puedeGestionar()) {
+    <app-alert-banner
+      variant="info"
+      title="Modo solo lectura"
+      message="Tu perfil puede consultar los parámetros vigentes, pero no tiene permiso para modificarlos."
+    />
+  }
+
+  @if (error()) {
+    <app-alert-banner variant="error" title="Error de carga" [message]="error()!" />
+  }
+
+  @if (loading()) {
+    <div class="sheet-card">Cargando parámetros vigentes...</div>
+  } @else {
+    <div class="dias-grid">
+      <form
+        class="sheet-card form-panel"
+        [formGroup]="formDocente"
+        (ngSubmit)="guardar('docente')"
+      >
+        <div class="card-head">
+          <div>
+            <p class="overline">Personal Académico</p>
+            <h2 class="card-title">
+              {{ reglaDocente()?.nombre_tramite ?? 'Días con Goce de Sueldo' }}
+            </h2>
+          </div>
+          <span class="seal is-docente">Docente</span>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="doc-anio">Tope anual (días)</label>
+            <input id="doc-anio" class="control mono" type="number" min="1" formControlName="tope_anio" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="doc-mes">Tope mensual (días)</label>
+            <input id="doc-mes" class="control mono" type="number" min="1" formControlName="tope_mes" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="doc-cons">Máx. días consecutivos</label>
+            <input id="doc-cons" class="control mono" type="number" min="1" formControlName="tope_consecutivos" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="doc-ant">Antigüedad mínima (meses)</label>
+            <input id="doc-ant" class="control mono" type="number" min="0" formControlName="antiguedad_meses" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="doc-atras">Días hacia atrás permitidos</label>
+            <input id="doc-atras" class="control mono" type="number" min="0" formControlName="ventana_dias_atras" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="doc-adelante">Días a futuro permitidos</label>
+            <input id="doc-adelante" class="control mono" type="number" min="0" formControlName="ventana_dias_adelante" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="doc-cita">Cita legal</label>
+          <input id="doc-cita" class="control" type="text" formControlName="cita_legal" />
+        </div>
+
+        @if (puedeGestionar()) {
+          <div class="form-actions">
+            <button type="submit" class="primary-pill" [disabled]="savingDocente()">
+              {{ savingDocente() ? 'Guardando...' : 'Guardar parámetros Docente' }}
+            </button>
+          </div>
+        }
+      </form>
+
+      <form
+        class="sheet-card form-panel"
+        [formGroup]="formAdmin"
+        (ngSubmit)="guardar('administrativo')"
+      >
+        <div class="card-head">
+          <div>
+            <p class="overline">Personal Administrativo</p>
+            <h2 class="card-title">{{ reglaAdmin()?.nombre_tramite ?? 'Días Económicos' }}</h2>
+          </div>
+          <span class="seal is-admin">Administrativo</span>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="adm-anio">Tope anual (días)</label>
+            <input id="adm-anio" class="control mono" type="number" min="1" formControlName="tope_anio" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="adm-mes">Tope mensual (días)</label>
+            <input id="adm-mes" class="control mono" type="number" min="1" formControlName="tope_mes" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="adm-cons">Máx. días consecutivos</label>
+            <input id="adm-cons" class="control mono" type="number" min="1" formControlName="tope_consecutivos" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="adm-ant">Antigüedad mínima (meses)</label>
+            <input id="adm-ant" class="control mono" type="number" min="0" formControlName="antiguedad_meses" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="adm-atras">Días hacia atrás permitidos</label>
+            <input id="adm-atras" class="control mono" type="number" min="0" formControlName="ventana_dias_atras" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="adm-adelante">Días a futuro permitidos</label>
+            <input id="adm-adelante" class="control mono" type="number" min="0" formControlName="ventana_dias_adelante" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="adm-cita">Cita legal</label>
+          <input id="adm-cita" class="control" type="text" formControlName="cita_legal" />
+        </div>
+
+        @if (puedeGestionar()) {
+          <div class="form-actions">
+            <button type="submit" class="primary-pill" [disabled]="savingAdmin()">
+              {{ savingAdmin() ? 'Guardando...' : 'Guardar parámetros Administrativo' }}
+            </button>
+          </div>
+        }
+      </form>
+    </div>
+  }
+</section>

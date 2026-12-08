@@ -21,7 +21,6 @@ import { Drawer } from '../../../shared/ui/drawer/drawer.component';
 import { Pagination } from '../../../shared/ui/pagination/pagination.component';
 import { RowFlag, RowFlagTone } from '../../../shared/ui/row-flag/row-flag.component';
 import { RowLink } from '../../../shared/ui/row-link/row-link.component';
-import { StatusPill, StatusPillTone } from '../../../shared/ui/status-pill/status-pill.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 
 @Component({
@@ -36,7 +35,6 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
     Pagination,
     RowFlag,
     RowLink,
-    StatusPill,
   ],
   templateUrl: './rh-justificaciones-page.component.html',
   styleUrl: './rh-justificaciones-page.component.scss',
@@ -238,17 +236,6 @@ export class RhJustificacionesPage implements OnInit {
         return 'activo';
       case 'pendiente':
         return 'licencia';
-      default:
-        return 'baja';
-    }
-  }
-
-  pillTone(estado: string): StatusPillTone {
-    switch (estado) {
-      case 'aprobada':
-        return 'activo';
-      case 'pendiente':
-        return 'casi_completo';
       default:
         return 'baja';
     }
