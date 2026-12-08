@@ -211,7 +211,7 @@
               <p class="head-overline">Ficha de Cotejo Físico · Justificación</p>
               <h2 class="head-title">{{ item.empleado?.nombre }}</h2>
               <p class="head-meta">
-                Folio {{ item.folio }} · Incidencia del {{ item.fecha_incidencia }}
+                Folio {{ item.folio }} · Incidencia del {{ formatearFecha(item.fecha_incidencia) }}
               </p>
             </header>
 
@@ -286,54 +286,55 @@
                 </p>
               }
 
-              @if (item.estado === 'aprobada') {
-                <div class="paper-actions">
-                  <button
-                    type="button"
-                    class="paper-btn"
-                    [disabled]="descargandoPdf()"
-                    (click)="descargarPdf(item)"
-                  >
-                    {{ descargandoPdf() ? 'Descargando PDF...' : 'Descargar PDF' }}
-                  </button>
-                </div>
-              }
-
               @if (item.estado === 'cancelada') {
                 <p class="paper-note">
                   Registro cancelado (estado terminal). No admite modificaciones.
                 </p>
-              } @else if (puedeResolver()) {
-                <div class="paper-actions">
-                  @if (item.estado === 'pendiente') {
-                    <button
-                      type="button"
-                      class="paper-btn is-primary"
-                      [disabled]="resolving()"
-                      (click)="aprobar(item)"
-                    >
-                      Aprobar
-                    </button>
-                    <button
-                      type="button"
-                      class="paper-btn is-danger"
-                      [disabled]="resolving()"
-                      (click)="accionPendiente.set('rechazar')"
-                    >
-                      Rechazar
-                    </button>
-                  }
-                  <button
-                    type="button"
-                    class="paper-btn is-danger"
-                    [disabled]="resolving()"
-                    (click)="accionPendiente.set('cancelar')"
-                  >
-                    Cancelar trámite
-                  </button>
-                </div>
+              } @else {
+                @if (item.estado === 'aprobada' || puedeResolver()) {
+                  <div class="paper-actions">
+                    @if (item.estado === 'aprobada') {
+                      <button
+                        type="button"
+                        class="paper-btn is-primary"
+                        [disabled]="descargandoPdf()"
+                        (click)="descargarPdf(item)"
+                      >
+                        {{ descargandoPdf() ? 'Descargando PDF...' : 'Descargar PDF' }}
+                      </button>
+                    }
+                    @if (puedeResolver()) {
+                      @if (item.estado === 'pendiente') {
+                        <button
+                          type="button"
+                          class="paper-btn is-primary"
+                          [disabled]="resolving()"
+                          (click)="aprobar(item)"
+                        >
+                          Aprobar
+                        </button>
+                        <button
+                          type="button"
+                          class="paper-btn is-danger"
+                          [disabled]="resolving()"
+                          (click)="accionPendiente.set('rechazar')"
+                        >
+                          Rechazar
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="paper-btn is-danger"
+                        [disabled]="resolving()"
+                        (click)="accionPendiente.set('cancelar')"
+                      >
+                        Cancelar trámite
+                      </button>
+                    }
+                  </div>
+                }
 
-                @if (accionPendiente(); as accion) {
+                @if (puedeResolver() && accionPendiente(); as accion) {
                   <div class="paper-form">
                     <div class="paper-field">
                       <label for="obs-admin">Observaciones obligatorias ({{ accion }})</label>

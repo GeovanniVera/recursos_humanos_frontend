@@ -22,6 +22,7 @@ import { Pagination } from '../../../shared/ui/pagination/pagination.component';
 import { RowFlag, RowFlagTone } from '../../../shared/ui/row-flag/row-flag.component';
 import { RowLink } from '../../../shared/ui/row-link/row-link.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { formatearFechaLegible } from '../../../shared/utils/fecha-legible';
 
 @Component({
   selector: 'app-rh-justificaciones-page',
@@ -89,6 +90,7 @@ export class RhJustificacionesPage implements OnInit {
   readonly accionPendiente = signal<'rechazar' | 'cancelar' | null>(null);
   readonly observacionesInput = signal('');
   readonly resolving = signal(false);
+  readonly formatearFecha = formatearFechaLegible;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -111,6 +113,7 @@ export class RhJustificacionesPage implements OnInit {
   readonly filas = computed<readonly TableRow[]>(() =>
     this.items().map((item) => ({
       ...item,
+      fecha_incidencia: formatearFechaLegible(item.fecha_incidencia),
       trabajador: item.empleado?.nombre ?? 'Sin nombre',
       incidencia: `${item.tipo_incidencia} · ${item.motivo}`,
       entrega_fisica: item.entrega_fisica_confirmada ? 'Confirmada' : 'Pendiente',

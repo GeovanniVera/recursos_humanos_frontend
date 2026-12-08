@@ -21,6 +21,7 @@ import { Pagination } from '../../../shared/ui/pagination/pagination.component';
 import { RowFlag, RowFlagTone } from '../../../shared/ui/row-flag/row-flag.component';
 import { RowLink } from '../../../shared/ui/row-link/row-link.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { formatearFechaLegible } from '../../../shared/utils/fecha-legible';
 
 @Component({
   selector: 'app-rh-dias-economicos-page',
@@ -84,6 +85,7 @@ export class RhDiasEconomicosPage implements OnInit {
   readonly accionPendiente = signal<'rechazar' | 'cancelar' | null>(null);
   readonly observacionesInput = signal('');
   readonly resolving = signal(false);
+  readonly formatearFecha = formatearFechaLegible;
 
   readonly puedeResolver = computed(() => {
     if ((this.auth.permisos?.().size ?? 0) > 0) {
@@ -96,6 +98,7 @@ export class RhDiasEconomicosPage implements OnInit {
   readonly filas = computed<readonly TableRow[]>(() =>
     this.items().map((item) => ({
       ...item,
+      fecha_solicitada: formatearFechaLegible(item.fecha_solicitada),
       trabajador: item.empleado?.nombre ?? 'Sin nombre',
       saldo_resumen: item.saldo_dias?.configurada
         ? `${item.saldo_dias.disponibles_anio}/${item.saldo_dias.tope_anio} · ${item.saldo_dias.disponibles_mes}/${item.saldo_dias.tope_mes}`

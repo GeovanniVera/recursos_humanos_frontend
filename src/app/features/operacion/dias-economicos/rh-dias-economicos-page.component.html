@@ -192,7 +192,7 @@
               <p class="head-overline">{{ item.nombre_tramite }}</p>
               <h2 class="head-title">{{ item.empleado?.nombre }}</h2>
               <p class="head-meta">
-                Folio {{ item.folio }} · Fecha solicitada {{ item.fecha_solicitada }}
+                Folio {{ item.folio }} · Fecha solicitada {{ formatearFecha(item.fecha_solicitada) }}
               </p>
             </header>
 
@@ -211,7 +211,7 @@
               </div>
               <div class="campo">
                 <dt>Fecha de registro</dt>
-                <dd>{{ item.fecha_solicitud }}</dd>
+                <dd>{{ formatearFecha(item.fecha_solicitud, true) }}</dd>
               </div>
             </dl>
 
