@@ -102,13 +102,7 @@ export class RhJustificacionesPage implements OnInit {
     });
   }
 
-  readonly puedeResolver = computed(() => {
-    if ((this.auth.permisos?.().size ?? 0) > 0) {
-      return this.auth.tienePermiso('justificaciones.resolver');
-    }
-    const rol = this.auth.rol();
-    return rol === 'ADMIN' || rol === 'SUPER_ADMIN' || rol === 'SISTEMAS';
-  });
+  readonly puedeResolver = computed(() => this.auth.tienePermiso('justificaciones.resolver'));
 
   readonly filas = computed<readonly TableRow[]>(() =>
     this.items().map((item) => ({

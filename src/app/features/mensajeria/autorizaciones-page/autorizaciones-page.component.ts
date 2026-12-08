@@ -6,7 +6,6 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import {
-  esRolAutorizador,
   etiquetaModo,
   fechaCorta,
   formatFileSize,
@@ -92,12 +91,7 @@ export class AutorizacionesPage {
   readonly densidades = DENSIDADES;
   readonly tamanosPagina = [10, 20, 50] as const;
 
-  readonly esAutorizador = computed(() => {
-    if ((this.auth.permisos?.().size ?? 0) > 0) {
-      return this.auth.tienePermiso('comunicados.autorizar');
-    }
-    return esRolAutorizador(this.auth.rol());
-  });
+  readonly esAutorizador = computed(() => this.auth.tienePermiso('comunicados.autorizar'));
 
   readonly estadoFiltro = signal<FiltroTab['id']>('pendientes');
   readonly buscar = signal('');

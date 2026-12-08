@@ -68,13 +68,7 @@ export class ReglasRitPage implements OnInit {
     { key: 'estado_texto', header: 'Estado' },
   ];
 
-  readonly puedeGestionar = computed(() => {
-    if ((this.auth.permisos?.().size ?? 0) > 0) {
-      return this.auth.tienePermiso('reglas.gestionar');
-    }
-    const rol = this.auth.rol();
-    return rol === 'ADMIN' || rol === 'SUPER_ADMIN' || rol === 'SISTEMAS';
-  });
+  readonly puedeGestionar = computed(() => this.auth.tienePermiso('reglas.gestionar'));
 
   readonly conteos = computed(() => {
     const lista = this.reglasCct();

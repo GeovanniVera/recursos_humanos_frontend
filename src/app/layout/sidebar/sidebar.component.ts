@@ -209,55 +209,55 @@ export class Sidebar {
   /** Readable label of the role. The raw code is a wire format, not a name. */
   readonly roleText = computed(() => roleLabel(this.userRole()));
 
-  readonly puedeVerBitacora = computed(() => {
-    if ((this.auth.permisos?.().size ?? 0) > 0) {
-      return this.auth.tienePermiso('bitacora.consultar');
-    }
-    const rol = this.auth.rol();
-    return rol === 'SUPER_ADMIN' || rol === 'SISTEMAS';
-  });
+  readonly puedeVerDashboard = computed(() => this.auth.tienePermiso('dashboard.ver'));
 
-  readonly puedeGestionarUsuarios = computed(() => {
-    if ((this.auth.permisos?.().size ?? 0) > 0) {
-      return (
-        this.auth.tienePermiso('usuarios.ver') ||
-        this.auth.tienePermiso('roles.gestionar')
-      );
-    }
-    const rol = this.auth.rol();
-    return rol === 'SUPER_ADMIN' || rol === 'SISTEMAS';
-  });
+  readonly puedeVerEmpleados = computed(() => this.auth.tienePermiso('empleados.ver'));
 
-  readonly puedeVerReglas = computed(() => {
-    if ((this.auth.permisos?.().size ?? 0) > 0) {
-      return this.auth.tienePermiso('reglas.ver');
-    }
-    return true;
-  });
+  readonly puedeVerSemaforo = computed(() => this.auth.tienePermiso('empleados.ver_semaforo'));
 
-  readonly puedeVerJustificacionesRh = computed(() => {
-    if ((this.auth.permisos?.().size ?? 0) > 0) {
-      return this.auth.tienePermiso('justificaciones.ver');
-    }
-    return true;
-  });
+  readonly puedeCrearComunicados = computed(() =>
+    this.auth.tieneAlgunPermiso(['comunicados.crear', 'comunicados.ver']),
+  );
 
-  readonly puedeVerDiasEconomicosRh = computed(() => {
-    if ((this.auth.permisos?.().size ?? 0) > 0) {
-      return this.auth.tienePermiso('dias_economicos.ver');
-    }
-    return true;
-  });
+  readonly puedeAutorizarComunicados = computed(() =>
+    this.auth.tieneAlgunPermiso(['comunicados.autorizar', 'comunicados.enviar']),
+  );
+
+  readonly puedeVerHistorialComunicados = computed(() =>
+    this.auth.tienePermiso('comunicados.ver'),
+  );
+
+  readonly puedeVerComunicados = computed(
+    () =>
+      this.puedeCrearComunicados() ||
+      this.puedeAutorizarComunicados() ||
+      this.puedeVerHistorialComunicados(),
+  );
+
+  readonly puedeVerCatalogos = computed(() => this.auth.tienePermiso('catalogos.ver'));
+
+  readonly puedeVerBitacora = computed(() => this.auth.tienePermiso('bitacora.consultar'));
+
+  readonly puedeGestionarUsuarios = computed(() =>
+    this.auth.tieneAlgunPermiso(['usuarios.ver', 'roles.gestionar']),
+  );
+
+  readonly puedeVerReglas = computed(() => this.auth.tienePermiso('reglas.ver'));
+
+  readonly puedeVerJustificacionesRh = computed(() =>
+    this.auth.tienePermiso('justificaciones.ver'),
+  );
+
+  readonly puedeVerDiasEconomicosRh = computed(() =>
+    this.auth.tienePermiso('dias_economicos.ver'),
+  );
 
   private puedeRecibirAlertasComunicados(): boolean {
-    if ((this.auth.permisos?.().size ?? 0) === 0) {
-      return true;
-    }
-    return (
-      this.auth.tienePermiso('comunicados.ver') ||
-      this.auth.tienePermiso('comunicados.autorizar') ||
-      this.auth.tienePermiso('comunicados.enviar')
-    );
+    return this.auth.tieneAlgunPermiso([
+      'comunicados.ver',
+      'comunicados.autorizar',
+      'comunicados.enviar',
+    ]);
   }
 
   /** Two initials for the avatar; `NA` while the session is not loaded. */

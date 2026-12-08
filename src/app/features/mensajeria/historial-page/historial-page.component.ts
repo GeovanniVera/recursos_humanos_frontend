@@ -6,7 +6,6 @@ import { Router } from '@angular/router';
 import { finalize, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import {
-  esRolAutorizador,
   etiquetaModo,
   fechaCorta,
   formatFileSize,
@@ -105,7 +104,7 @@ export class HistorialEnviosPage {
   readonly densidades = DENSIDADES;
   readonly tamanosPagina = [10, 20, 50] as const;
 
-  readonly esAutorizador = computed(() => esRolAutorizador(this.auth.sesion()?.rol));
+  readonly esAutorizador = computed(() => this.auth.tienePermiso('comunicados.autorizar'));
   readonly estadoFiltro = signal<FiltroHistorial>('historial');
   readonly buscar = signal('');
   readonly pagina = signal(1);

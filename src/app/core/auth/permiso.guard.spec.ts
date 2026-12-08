@@ -17,6 +17,16 @@ function crearRuta(data: Record<string, unknown>): ActivatedRouteSnapshot {
   return { data } as unknown as ActivatedRouteSnapshot;
 }
 
+function setSesion(auth: AuthService, permisos: readonly string[] = []): void {
+  (auth as unknown as { _sesion: { set: (v: unknown) => void } })._sesion.set({
+    usuario_id: 1,
+    empleado_id: 2,
+    nombre: 'Ana',
+    rol: 'ADMIN',
+    permisos,
+  });
+}
+
 describe('permisoGuard', () => {
   beforeEach(() => {
     sessionStorage.clear();
@@ -35,14 +45,7 @@ describe('permisoGuard', () => {
   });
 
   it('allows access when the session holds at least one required permission', () => {
-    const auth = TestBed.inject(AuthService);
-    (auth as unknown as { _sesion: { set: (v: unknown) => void } })._sesion.set({
-      usuario_id: 1,
-      empleado_id: 2,
-      nombre: 'Ana',
-      rol: 'RH',
-      permisos: ['empleados.ver', 'catalogos.ver'],
-    });
+    setSesion(TestBed.inject(AuthService), ['empleados.ver', 'catalogos.ver']);
 
     const result = TestBed.runInInjectionContext(() =>
       permisoGuard(crearRuta({ permisos: ['comunicados.crear', 'empleados.ver'] }), state),
@@ -51,14 +54,7 @@ describe('permisoGuard', () => {
   });
 
   it('redirects to /403 when the session lacks the required permissions', () => {
-    const auth = TestBed.inject(AuthService);
-    (auth as unknown as { _sesion: { set: (v: unknown) => void } })._sesion.set({
-      usuario_id: 1,
-      empleado_id: 2,
-      nombre: 'Ana',
-      rol: 'RH',
-      permisos: ['empleados.ver'],
-    });
+    setSesion(TestBed.inject(AuthService), ['empleados.ver']);
 
     const result = TestBed.runInInjectionContext(() =>
       permisoGuard(crearRuta({ permisos: ['bitacora.consultar'] }), state),
@@ -67,25 +63,26 @@ describe('permisoGuard', () => {
     expect(result.commands).toEqual(['/403']);
   });
 
-  it('uses rolesFallback for legacy sessions without a permisos array', () => {
-    const auth = TestBed.inject(AuthService);
-    (auth as unknown as { _sesion: { set: (v: unknown) => void } })._sesion.set({
-      usuario_id: 1,
-      empleado_id: 2,
-      nombre: 'Ana',
-      rol: 'RH',
-    });
+  it('redirects to /403 when the session has an empty permisos array (no permissive fallback)', () => {
+    setSesion(TestBed.inject(AuthService), []);
+
+    const denied = TestBed.runInInjectionContext(() =>
+      permisoGuard(crearRuta({ permisos: ['bitacora.consultar'] }), state),
+    ) as unknown as { commands: unknown[] };
+
+    expect(denied.commands).toEqual(['/403']);
+  });
+
+  it('uses custom permisoRedirect when provided on route data', () => {
+    setSesion(TestBed.inject(AuthService), ['comunicados.crear']);
 
     const denied = TestBed.runInInjectionContext(() =>
       permisoGuard(
-        crearRuta({
-          permisos: ['bitacora.consultar'],
-          rolesFallback: ['SUPER_ADMIN', 'SISTEMAS'],
-        }),
+        crearRuta({ permisos: ['dashboard.ver'], permisoRedirect: '/bienvenida' }),
         state,
       ),
     ) as unknown as { commands: unknown[] };
 
-    expect(denied.commands).toEqual(['/403']);
+    expect(denied.commands).toEqual(['/bienvenida']);
   });
 });

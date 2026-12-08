@@ -49,7 +49,13 @@ describe('HistorialEnviosPage', () => {
     auth.cargarSesion().subscribe();
     httpMock
       .expectOne((req) => req.url.endsWith('/auth/sesion'))
-      .flush({ usuario_id: 2, empleado_id: 20, nombre: 'Director UTN', rol: 'SUPER_ADMIN' });
+      .flush({
+        usuario_id: 2,
+        empleado_id: 20,
+        nombre: 'Director UTN',
+        rol: 'SUPER_ADMIN',
+        permisos: ['comunicados.ver', 'comunicados.autorizar'],
+      });
 
     const fixture = TestBed.createComponent(HistorialEnviosPage);
     fixture.detectChanges();
@@ -170,7 +176,13 @@ describe('HistorialEnviosPage', () => {
     auth.cargarSesion().subscribe();
     httpMock
       .expectOne((req) => req.url.endsWith('/auth/sesion'))
-      .flush({ usuario_id: 2, empleado_id: 20, nombre: 'Director UTN', rol: 'SUPER_ADMIN' });
+      .flush({
+        usuario_id: 2,
+        empleado_id: 20,
+        nombre: 'Director UTN',
+        rol: 'SUPER_ADMIN',
+        permisos: ['comunicados.ver', 'comunicados.autorizar'],
+      });
 
     const fixture = TestBed.createComponent(HistorialEnviosPage);
     fixture.detectChanges();

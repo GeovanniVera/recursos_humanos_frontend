@@ -59,6 +59,7 @@ describe('AutorizacionesPage', () => {
       empleado_id: 10,
       nombre: 'Super Admin',
       rol: 'SUPER_ADMIN',
+      permisos: ['comunicados.autorizar'],
     });
 
     await TestBed.configureTestingModule({
@@ -72,6 +73,9 @@ describe('AutorizacionesPage', () => {
           useValue: {
             sesion: sesionSignal.asReadonly(),
             rol: () => sesionSignal()?.rol ?? null,
+            permisos: () => new Set(sesionSignal()?.permisos ?? []),
+            tienePermiso: (clave: string) =>
+              (sesionSignal()?.permisos ?? []).includes(clave),
           },
         },
       ],

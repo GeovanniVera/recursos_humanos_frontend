@@ -46,9 +46,22 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        data: { breadcrumb: 'Panel general' },
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Panel general',
+          permisos: ['dashboard.ver'],
+          permisoRedirect: '/bienvenida',
+        },
         loadComponent: () =>
           import('./features/dashboard/dashboard-page.component').then((m) => m.DashboardPage),
+      },
+      {
+        path: 'bienvenida',
+        data: { breadcrumb: 'Bienvenida y manual' },
+        loadComponent: () =>
+          import('./features/bienvenida/bienvenida-page.component').then(
+            (m) => m.BienvenidaPage,
+          ),
       },
       // Legacy post-login landing routes returned by older backend module maps.
       { path: 'admin', pathMatch: 'full', redirectTo: '' },

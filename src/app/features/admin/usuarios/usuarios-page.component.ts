@@ -135,18 +135,10 @@ export class UsuariosPage implements OnInit {
   readonly nuevoRolNivel = signal(30);
   readonly guardandoRol = signal(false);
 
-  readonly puedeCrearUsuario = computed(
-    () => this.auth.permisos().size === 0 || this.auth.tienePermiso('usuarios.crear'),
-  );
-  readonly puedeEditarUsuario = computed(
-    () => this.auth.permisos().size === 0 || this.auth.tienePermiso('usuarios.editar'),
-  );
-  readonly puedeCambiarEstado = computed(
-    () => this.auth.permisos().size === 0 || this.auth.tienePermiso('usuarios.cambiar_estado'),
-  );
-  readonly puedeGestionarRoles = computed(
-    () => this.auth.permisos().size === 0 || this.auth.tienePermiso('roles.gestionar'),
-  );
+  readonly puedeCrearUsuario = computed(() => this.auth.tienePermiso('usuarios.crear'));
+  readonly puedeEditarUsuario = computed(() => this.auth.tienePermiso('usuarios.editar'));
+  readonly puedeCambiarEstado = computed(() => this.auth.tienePermiso('usuarios.cambiar_estado'));
+  readonly puedeGestionarRoles = computed(() => this.auth.tienePermiso('roles.gestionar'));
 
   readonly filas = computed<UsuarioTablaFila[]>(() =>
     this.usuarios().map((u) => ({

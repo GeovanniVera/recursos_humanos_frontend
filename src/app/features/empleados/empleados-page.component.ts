@@ -3,7 +3,6 @@ import { Component, DestroyRef, computed, effect, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { Subject, debounceTime } from 'rxjs';
-import { puedeEditarEmpleado } from '../../core/auth/editar-empleado.guard';
 import { AuthService } from '../../core/auth/auth.service';
 import { EmpleadoRegistrado } from '../../core/empleados/alta.models';
 import { EmpleadosBufferStore } from '../../core/empleados/empleados-buffer.store';
@@ -148,7 +147,8 @@ export class EmpleadosPage {
   private readonly store = inject(EmpleadosBufferStore);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
-  readonly puedeEditar = computed(() => puedeEditarEmpleado(this.auth.rol()));
+  readonly puedeEditar = computed(() => this.auth.tienePermiso('empleados.editar'));
+  readonly puedeCrear = computed(() => this.auth.tienePermiso('empleados.crear'));
 
   /**
    * Opens the edit folder on the row's worker.

@@ -249,8 +249,10 @@ describe('SemaforoPage', () => {
   const conRol = async (rol: string): Promise<void> => {
     const permisos =
       rol === 'SUPER_ADMIN' || rol === 'SISTEMAS'
-        ? ['empleados.enviar_recordatorios', 'empleados.configurar_recordatorios']
-        : [];
+        ? ['empleados.editar', 'empleados.enviar_recordatorios', 'empleados.configurar_recordatorios']
+        : rol === 'ADMIN'
+          ? ['empleados.editar']
+          : [];
     TestBed.inject(AuthService).cargarSesion().subscribe();
     http
       .expectOne((candidate) => candidate.url.endsWith('/auth/sesion'))

@@ -4,7 +4,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, catchError, finalize, of, switchMap, tap, timer } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
-import { puedeEditarEmpleado } from '../../core/auth/editar-empleado.guard';
 import { FichaEmpleado } from '../../core/empleados/ficha.models';
 import {
   ConfigRecordatoriosSemaforo,
@@ -91,7 +90,7 @@ export class SemaforoPage {
    * The pencil follows the same rule here as on the roster: the role decides,
    * and the route guard is not needed because nothing navigates.
    */
-  readonly puedeEditar = computed(() => puedeEditarEmpleado(this.auth.rol()));
+  readonly puedeEditar = computed(() => this.auth.tienePermiso('empleados.editar'));
 
   /** Split RBAC permissions: sending/history vs. message & schedule configuration. */
   readonly puedeEnviarRecordatorios = computed(() =>

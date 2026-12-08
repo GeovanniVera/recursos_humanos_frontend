@@ -3,12 +3,11 @@ import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
 
 /**
- * Protects feature routes by resource permission declared in `route.data['permisos']`.
+ * Protege rutas por permisos declarados en `route.data['permisos']`.
  *
- * When the active session carries granular permissions (`auth.permisos().size > 0`),
- * at least one required permission must be present; otherwise it redirects to `/403`
- * before mounting the feature component. For legacy/test sessions without a
- * `permisos` array, optional `rolesFallback` in route data is checked.
+ * Requiere al menos uno de los permisos indicados; si la sesión no lo tiene
+ * (incluyendo sesiones con `permisos: []`), redirige a `route.data['permisoRedirect']`
+ * o a `/403`.
  */
 export const permisoGuard: CanActivateFn = (route) => {
   const auth = inject(AuthService);
@@ -19,18 +18,10 @@ export const permisoGuard: CanActivateFn = (route) => {
     return true;
   }
 
-  const tienePermisos = (auth.permisos?.().size ?? 0) > 0;
-  if (tienePermisos) {
-    const permitido = requeridos.some((permiso) => auth.tienePermiso(permiso));
-    return permitido || router.createUrlTree(['/403']);
+  if (auth.tieneAlgunPermiso(requeridos)) {
+    return true;
   }
 
-  const rolesFallback = route.data['rolesFallback'] as readonly string[] | undefined;
-  if (rolesFallback && rolesFallback.length > 0) {
-    const rol = auth.rol();
-    const permitido = rol !== null && rolesFallback.includes(rol);
-    return permitido || router.createUrlTree(['/403']);
-  }
-
-  return true;
+  const redirect = (route.data['permisoRedirect'] as string | undefined) ?? '/403';
+  return router.createUrlTree([redirect]);
 };

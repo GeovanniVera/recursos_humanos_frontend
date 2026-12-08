@@ -74,6 +74,16 @@ export class AuthService {
     return this.permisos().has(clave);
   }
 
+  /** Devuelve `true` si la sesión tiene al menos uno de los permisos indicados. */
+  tieneAlgunPermiso(claves: readonly string[]): boolean {
+    return claves.some((clave) => this.permisos().has(clave));
+  }
+
+  /** Devuelve `true` si la sesión tiene todos los permisos indicados. */
+  tieneTodosLosPermisos(claves: readonly string[]): boolean {
+    return claves.every((clave) => this.permisos().has(clave));
+  }
+
   /** `POST /auth/otp` — asks for the six digit code. */
   solicitarCodigo(correo: string): Observable<SolicitarCodigoResponse> {
     const body: SolicitarCodigoRequest = { correo };

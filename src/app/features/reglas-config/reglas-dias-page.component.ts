@@ -28,13 +28,7 @@ export class ReglasDiasPage implements OnInit {
 
   readonly reglasDias = signal<ReglaDiaEconomico[]>([]);
 
-  readonly puedeGestionar = computed(() => {
-    if ((this.auth.permisos?.().size ?? 0) > 0) {
-      return this.auth.tienePermiso('reglas.gestionar');
-    }
-    const rol = this.auth.rol();
-    return rol === 'ADMIN' || rol === 'SUPER_ADMIN' || rol === 'SISTEMAS';
-  });
+  readonly puedeGestionar = computed(() => this.auth.tienePermiso('reglas.gestionar'));
 
   readonly reglaDocente = computed(() =>
     this.reglasDias().find((r) => r.categoria === 'docente') ?? null,

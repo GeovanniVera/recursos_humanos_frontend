@@ -20,7 +20,6 @@ import {
   MAX_ADJUNTOS_BYTES,
   VARIABLES_DINAMICAS,
   VariableDinamica,
-  esRolAutorizador,
   formatFileSize,
   normalizarFichasEditorHtml,
   reemplazarVariablesHtmlPreview,
@@ -77,12 +76,7 @@ export class MensajeriaPage {
   private readonly fileInputRef = viewChild<ElementRef<HTMLInputElement>>('fileInput');
 
   readonly variablesDinamicas = VARIABLES_DINAMICAS;
-  readonly esAutorizador = computed(() => {
-    if ((this.auth.permisos?.().size ?? 0) > 0) {
-      return this.auth.tienePermiso('comunicados.autorizar');
-    }
-    return esRolAutorizador(this.auth.rol());
-  });
+  readonly esAutorizador = computed(() => this.auth.tienePermiso('comunicados.autorizar'));
 
   // Estado del comunicado en edición
   readonly comunicadoId = signal<number | null>(null);

@@ -19,7 +19,9 @@
       from the same tokens the primary button uses.
     -->
     <div class="head-actions">
-      <button type="button" class="new-employee" (click)="abrirAlta()">Nuevo empleado</button>
+      @if (puedeCrear()) {
+        <button type="button" class="new-employee" (click)="abrirAlta()">Nuevo empleado</button>
+      }
 
       <app-button variant="secondary" [disabled]="controlesDeshabilitados()" (click)="solicitar()">
         Actualizar
