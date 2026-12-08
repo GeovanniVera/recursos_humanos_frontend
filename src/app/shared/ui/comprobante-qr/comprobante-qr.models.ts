@@ -1,5 +1,3 @@
-export type TipoTramiteQr = 'justificacion' | 'dia-economico';
-
 export interface FormatoUnicoData {
   tipo_tramite: 'justificacion' | 'dia_economico';
   folio: string;
@@ -24,16 +22,6 @@ export interface FormatoUnicoData {
   notas?: string | null;
   nombre_tramite?: string;
   fecha_solicitada?: string | null;
-}
-
-export interface GenerarQrResponse {
-  data: {
-    token: string;
-    datos_hash: string;
-    expira_en: string;
-    ttl_segundos: number;
-    formato: FormatoUnicoData;
-  };
 }
 
 export interface VerificarQrResponse {

@@ -236,23 +236,11 @@
             }
 
             <section class="entrada">
-              <h3 class="entrada-title">Resolución y Comprobante</h3>
+              <h3 class="entrada-title">Resolución</h3>
               @if (item.observaciones_admin) {
                 <p class="paper-note">
                   <strong>Motivo / Observaciones:</strong> {{ item.observaciones_admin }}
                 </p>
-              }
-
-              @if (item.estado === 'autorizado') {
-                <div class="paper-actions">
-                  <button
-                    type="button"
-                    class="paper-btn is-primary"
-                    (click)="abrirComprobanteQr(item.id)"
-                  >
-                    Comprobante QR (10 min)
-                  </button>
-                </div>
               }
 
               @if (item.estado === 'cancelado') {
@@ -327,10 +315,4 @@
       </div>
     }
   </app-drawer>
-
-  <app-comprobante-qr-modal
-    [(open)]="qrOpen"
-    tipo="dia-economico"
-    [tramiteId]="qrTramiteId()"
-  />
 </section>

@@ -290,13 +290,6 @@
                 <div class="paper-actions">
                   <button
                     type="button"
-                    class="paper-btn is-primary"
-                    (click)="abrirComprobanteQr(item.id)"
-                  >
-                    Comprobante QR (10 min)
-                  </button>
-                  <button
-                    type="button"
                     class="paper-btn"
                     [disabled]="descargandoPdf()"
                     (click)="descargarPdf(item)"
@@ -377,10 +370,4 @@
       </div>
     }
   </app-drawer>
-
-  <app-comprobante-qr-modal
-    [(open)]="qrOpen"
-    tipo="justificacion"
-    [tramiteId]="qrTramiteId()"
-  />
 </section>

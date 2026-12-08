@@ -10,7 +10,6 @@ import {
 import { DiasEconomicosRhService } from '../../../core/dias-economicos/dias-economicos-rh.service';
 import { AlertBanner } from '../../../shared/ui/alert-banner/alert-banner.component';
 import { Button } from '../../../shared/ui/button/button.component';
-import { ComprobanteQrModal } from '../../../shared/ui/comprobante-qr/comprobante-qr-modal.component';
 import {
   DataTable,
   TableColumn,
@@ -29,7 +28,6 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
     FormsModule,
     AlertBanner,
     Button,
-    ComprobanteQrModal,
     DataTable,
     Drawer,
     Pagination,
@@ -86,8 +84,6 @@ export class RhDiasEconomicosPage implements OnInit {
   readonly accionPendiente = signal<'rechazar' | 'cancelar' | null>(null);
   readonly observacionesInput = signal('');
   readonly resolving = signal(false);
-  readonly qrOpen = signal(false);
-  readonly qrTramiteId = signal<number | null>(null);
 
   readonly puedeResolver = computed(() => {
     if ((this.auth.permisos?.().size ?? 0) > 0) {
@@ -177,11 +173,6 @@ export class RhDiasEconomicosPage implements OnInit {
 
   autorizar(item: DiaEconomicoRhItem): void {
     this.ejecutarResolucion(item, 'autorizar', null);
-  }
-
-  abrirComprobanteQr(id: number): void {
-    this.qrTramiteId.set(id);
-    this.qrOpen.set(true);
   }
 
   confirmarAccionConMotivo(item: DiaEconomicoRhItem): void {
