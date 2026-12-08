@@ -32,6 +32,14 @@ export const routes: Routes = [
       import('./features/auth/login-page/login-page.component').then((m) => m.LoginPage),
   },
   {
+    path: 'verificar/:token',
+    data: { breadcrumb: 'Validación y Formato Único' },
+    loadComponent: () =>
+      import('./features/verificar-qr/verificar-qr-page.component').then(
+        (m) => m.VerificarQrPage,
+      ),
+  },
+  {
     path: '',
     component: AppShell,
     canActivate: [authGuard],
