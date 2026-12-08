@@ -12,4 +12,10 @@ export class ComprobanteQrService {
   verificarToken(token: string): Observable<VerificarQrResponse> {
     return this.http.get<VerificarQrResponse>(`${this.baseUrl}/verificar/${token}`);
   }
+
+  descargarPdfPorToken(token: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/verificar/${encodeURIComponent(token)}/pdf`, {
+      responseType: 'blob',
+    });
+  }
 }

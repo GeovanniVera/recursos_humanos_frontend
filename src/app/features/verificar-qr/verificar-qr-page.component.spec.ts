@@ -35,7 +35,7 @@ describe('VerificarQrPage', () => {
     TestBed.resetTestingModule();
   });
 
-  it('muestra los datos del documento autentico sin el hash y mantiene Imprimir Formato sin accion', async () => {
+  it('muestra los datos del documento autentico sin el hash y descarga PDF de justificacion', async () => {
     const fixture = await createWithToken('tok-valido-123');
     const req = httpMock.expectOne(`${environment.apiBaseUrl}/v1/verificar/tok-valido-123`);
     expect(req.request.method).toBe('GET');
@@ -79,20 +79,22 @@ describe('VerificarQrPage', () => {
     expect(text).toContain('JUS-2026-0001');
     expect(text).toContain('Super Administrador del Backoffice');
     expect(text).toContain('Departamento de Recursos Humanos');
-    expect(text).toContain('2026-12-09');
+    expect(text).toContain('9 de diciembre de 2026');
     expect(text).toContain('aprobada');
     expect(text).not.toContain('Hash:');
     expect(text).not.toContain('253f5299cc64eba8ef3e45cf314a5f69717494a1d7265b5c089b3af31e9bc18c');
 
-    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     const btn = Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
-      (b.textContent ?? '').includes('Imprimir Formato'),
+      (b.textContent ?? '').includes('Descargar PDF'),
     );
     expect(btn).toBeTruthy();
     expect(btn?.disabled).toBe(false);
     btn?.click();
-    expect(printSpy).not.toHaveBeenCalled();
-    printSpy.mockRestore();
+
+    const pdfReq = httpMock.expectOne(`${environment.apiBaseUrl}/v1/verificar/tok-valido-123/pdf`);
+    expect(pdfReq.request.method).toBe('GET');
+    expect(pdfReq.request.responseType).toBe('blob');
+    pdfReq.flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
   });
 
   it('muestra error y deshabilita Imprimir Formato cuando el token es invalido o expiro', async () => {

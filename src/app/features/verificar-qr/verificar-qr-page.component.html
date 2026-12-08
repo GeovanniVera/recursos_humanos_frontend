@@ -70,7 +70,7 @@
               <div class="verify-field">
                 <dt class="verify-field-label">Fecha del trámite</dt>
                 <dd class="verify-field-value">
-                  {{ doc.tipo_tramite === 'justificacion' ? doc.fecha_incidencia : doc.fecha_solicitada }}
+                  {{ formatearFecha(doc.tipo_tramite === 'justificacion' ? doc.fecha_incidencia : doc.fecha_solicitada) }}
                 </dd>
               </div>
             </dl>
@@ -96,18 +96,32 @@
           </div>
         }
 
+        @if (pdfError(); as errMsg) {
+          <app-alert-banner variant="error" title="Error al descargar PDF" [message]="errMsg" />
+        }
+
         <footer class="verify-footer">
           <p class="verify-footnote">
             Comprobante validado mediante código QR oficial · UTN Estado de México
           </p>
           <div class="verify-actions">
-            <app-button
-              type="button"
-              [disabled]="ver.valido === false"
-              (click)="imprimirFormato()"
-            >
-              Imprimir Formato
-            </app-button>
+            @if (formato()?.tipo_tramite === 'justificacion') {
+              <app-button
+                type="button"
+                [disabled]="ver.valido === false || descargandoPdf()"
+                (click)="descargarPdf()"
+              >
+                {{ descargandoPdf() ? 'Descargando PDF...' : 'Descargar PDF' }}
+              </app-button>
+            } @else {
+              <app-button
+                type="button"
+                [disabled]="ver.valido === false"
+                (click)="imprimirFormato()"
+              >
+                Imprimir Formato
+              </app-button>
+            }
           </div>
         </footer>
       }
