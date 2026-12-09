@@ -35,7 +35,7 @@ import { RowFlag, RowFlagTone } from '../../../shared/ui/row-flag/row-flag.compo
 import { RowLink } from '../../../shared/ui/row-link/row-link.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { TourButton } from '../../../shared/ui/tour-button/tour-button.component';
-import { MailPreview } from '../mail-preview/mail-preview.component';
+import { ComunicadoCartaComponent } from '../comunicado-carta/comunicado-carta.component';
 
 interface FiltroTab {
   readonly id: Extract<FiltroBandejaComunicados, 'pendientes' | 'aprobados' | 'rechazados'>;
@@ -75,7 +75,7 @@ const DENSIDADES: readonly { id: TableDensity; label: string }[] = [
     Button,
     Drawer,
     AlertBanner,
-    MailPreview,
+    ComunicadoCartaComponent,
     TourButton,
   ],
   templateUrl: './autorizaciones-page.component.html',
@@ -381,6 +381,10 @@ export class AutorizacionesPage {
 
   irARedactar(): void {
     void this.router.navigate(['/mensajeria']);
+  }
+
+  fechaHoraTexto(iso: string | null | undefined): string {
+    return fechaCorta(iso ?? null);
   }
 
   descargarArchivo(comunicadoId: number, archivo: ComunicadoArchivo): void {

@@ -1,5 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { NotificacionesService } from '../../core/mensajeria/notificaciones.service';
+import { TemporadaId, TemporadaService } from '../../core/theme/temporada.service';
 import { Theme, ThemeService } from '../../core/theme/theme.service';
 
 /**
@@ -38,7 +40,11 @@ const THEME_HINTS: Record<Theme, string> = {
 })
 export class AjustesPage {
   private readonly themeService = inject(ThemeService);
+  private readonly auth = inject(AuthService);
   readonly notificaciones = inject(NotificacionesService);
+  readonly temporada = inject(TemporadaService);
+
+  readonly esSuperAdmin = computed(() => this.auth.sesion()?.rol === 'SUPER_ADMIN');
 
   readonly estadoPermisoTexto = computed(() => {
     switch (this.notificaciones.permisoSO()) {
@@ -75,5 +81,21 @@ export class AjustesPage {
 
   hint(theme: Theme): string {
     return THEME_HINTS[theme];
+  }
+
+  toggleDecoracion(): void {
+    this.temporada.setDecoracionActiva(!this.temporada.decoracionActiva());
+  }
+
+  toggleDecoracionGlobal(): void {
+    this.temporada.setDecoracionGlobalActiva(!this.temporada.decoracionGlobalActiva());
+  }
+
+  seleccionarPreviewTemporada(id: TemporadaId | null): void {
+    this.temporada.setPreviewTemporada(id);
+  }
+
+  toggleCumpleanosPreview(): void {
+    this.temporada.setCumpleanosPreview(!this.temporada.cumpleanosPreview());
   }
 }

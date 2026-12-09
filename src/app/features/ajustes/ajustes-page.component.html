@@ -119,4 +119,111 @@
       </div>
     </div>
   </fieldset>
+
+  <fieldset class="group">
+    <legend class="legend">Decoración de temporada</legend>
+
+    <div class="notif-cards">
+      @if (esSuperAdmin()) {
+        <div class="notif-card">
+          <div class="notif-info">
+            <strong class="option-name">Control global (Superadministrador)</strong>
+            <span class="option-hint">
+              Activa o desactiva la decoración de temporada para todos los usuarios del sistema. Si
+              está desactivada aquí, nadie verá los adornos conmemorativos.
+            </span>
+          </div>
+          <div class="notif-actions">
+            <button
+              type="button"
+              class="notif-btn"
+              [class.notif-btn--primary]="temporada.decoracionGlobalActiva()"
+              [disabled]="temporada.guardandoGlobal()"
+              (click)="toggleDecoracionGlobal()"
+            >
+              {{ temporada.decoracionGlobalActiva() ? 'Activa para todos' : 'Desactivada para todos' }}
+            </button>
+          </div>
+        </div>
+      }
+
+      <div class="notif-card">
+        <div class="notif-info">
+          <strong class="option-name">Detalles conmemorativos</strong>
+          <span class="option-hint">
+            @if (temporada.decoracionGlobalActiva()) {
+              Muestra adornos sutiles en fechas especiales (septiembre, Día de Muertos y diciembre)
+              sin alterar la lectura ni la posición de tus datos.
+            } @else {
+              El Superadministrador desactivó temporalmente la decoración de temporada para todo el
+              sistema.
+            }
+          </span>
+        </div>
+        <div class="notif-actions">
+          <button
+            type="button"
+            class="notif-btn"
+            [class.notif-btn--primary]="temporada.decoracionActiva()"
+            [disabled]="!temporada.decoracionGlobalActiva()"
+            (click)="toggleDecoracion()"
+          >
+            {{ temporada.decoracionActiva() ? 'Encendida' : 'Apagada' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="notif-card">
+        <div class="notif-info">
+          <strong class="option-name">Vista previa de temporada</strong>
+          <span class="option-hint">
+            Temporada actual: <strong>{{ temporada.config().etiqueta }}</strong>. Puedes probar
+            cualquier época o el modo cumpleaños sin cambiar la fecha del equipo.
+          </span>
+        </div>
+        <div class="notif-actions">
+          <button
+            type="button"
+            class="notif-btn"
+            [class.notif-btn--primary]="temporada.previewTemporada() === null && !temporada.cumpleanosPreview()"
+            (click)="seleccionarPreviewTemporada(null); temporada.setCumpleanosPreview(false)"
+          >
+            Automática
+          </button>
+          <button
+            type="button"
+            class="notif-btn"
+            [class.notif-btn--primary]="temporada.previewTemporada() === 'sep'"
+            (click)="seleccionarPreviewTemporada('sep')"
+          >
+            Septiembre
+          </button>
+          <button
+            type="button"
+            class="notif-btn"
+            [class.notif-btn--primary]="temporada.previewTemporada() === 'nov'"
+            (click)="seleccionarPreviewTemporada('nov')"
+          >
+            Noviembre
+          </button>
+          <button
+            type="button"
+            class="notif-btn"
+            [class.notif-btn--primary]="temporada.previewTemporada() === 'dic'"
+            (click)="seleccionarPreviewTemporada('dic')"
+          >
+            Diciembre
+          </button>
+          <button
+            type="button"
+            class="notif-btn"
+            [class.notif-btn--primary]="temporada.cumpleanosPreview()"
+            (click)="toggleCumpleanosPreview()"
+          >
+            Cumpleaños
+          </button>
+        </div>
+      </div>
+    </div>
+  </fieldset>
 </section>

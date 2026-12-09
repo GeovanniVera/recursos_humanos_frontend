@@ -129,9 +129,37 @@
             stroke-linejoin="round"
             aria-hidden="true"
           >
-            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+            <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5Z" />
           </svg>
           <span class="item-label">Bienvenida</span>
+        </a>
+      </li>
+
+      <li>
+        <a
+          class="item"
+          appButtonSound="hi75-soft"
+          routerLink="/manual"
+          routerLinkActive="is-active"
+          ariaCurrentWhenActive="page"
+          data-tooltip-key="manual"
+          [attr.aria-label]="collapsed() ? 'Manual' : null"
+          [attr.title]="collapsed() ? 'Manual' : null"
+          [attr.aria-describedby]="tooltipFor('manual')"
+        >
+          <svg
+            class="icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+          </svg>
+          <span class="item-label">Manual</span>
         </a>
       </li>
 
@@ -173,24 +201,22 @@
         </li>
       }
 
-      @if (puedeVerEmpleados()) {
+      @if (puedeVerPersonal()) {
         <li>
-          <!--
-            One destination, one link. The branch used to hold two children — the
-            roster and the baja listing — but every status now lives in the same
-            screen with its tabs, so nesting a second address would only duplicate
-            a filter that the page already owns.
-          -->
-          <a
-            class="item"
+          <button
+            type="button"
+            class="item is-branch"
             appButtonSound="hi75-soft"
-            routerLink="/empleados"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
-            data-tooltip-key="empleados"
-            [attr.aria-label]="collapsed() ? 'Empleados' : null"
-            [attr.title]="collapsed() ? 'Empleados' : null"
-            [attr.aria-describedby]="tooltipFor('empleados')"
+            [class.is-branch-active]="isGrupoRoute('personal')"
+            [attr.aria-controls]="isRailMode() ? 'rail-submenu-personal' : 'submenu-personal'"
+            [attr.aria-expanded]="
+              isRailMode() ? railSubmenuPara('personal') !== null : isGrupoOpen('personal')
+            "
+            data-tooltip-key="personal"
+            [attr.aria-label]="collapsed() ? 'Personal' : null"
+            [attr.title]="collapsed() ? 'Personal' : null"
+            [attr.aria-describedby]="tooltipFor('personal')"
+            (click)="toggleGrupo('personal', $event)"
           >
             <svg
               class="icon"
@@ -207,23 +233,110 @@
               <path d="M20 19v-1.6a3.4 3.4 0 0 0-2.6-3.3" />
               <path d="M15.2 4.7a3.6 3.6 0 0 1 0 6.6" />
             </svg>
-            <span class="item-label">Empleados</span>
-          </a>
+            <span class="item-label">Personal</span>
+            @if (!collapsed() || isMobile()) {
+              <svg
+                class="branch-chevron"
+                [class.is-open]="isGrupoOpen('personal')"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            }
+          </button>
+
+          @if (collapsed() && !isMobile() && railSubmenuPara('personal'); as submenu) {
+            <div
+              id="rail-submenu-personal"
+              class="rail-submenu"
+              role="menu"
+              aria-label="Submenú Personal"
+              [style.transform]="'translate3d(' + submenu.left + 'px, ' + submenu.top + 'px, 0)'"
+            >
+              @if (puedeVerEmpleados()) {
+                <a
+                  class="rail-submenu-item"
+                  appButtonSound="hi75-soft"
+                  routerLink="/empleados"
+                  routerLinkActive="is-active"
+                >
+                  <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'empleados' }" />
+                  <span>Empleados</span>
+                </a>
+              }
+              @if (puedeVerSemaforo()) {
+                <a
+                  class="rail-submenu-item"
+                  appButtonSound="hi75-soft"
+                  routerLink="/semaforo-documentos"
+                  routerLinkActive="is-active"
+                >
+                  <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'semaforo' }" />
+                  <span>Semáforo de documentos</span>
+                </a>
+              }
+            </div>
+          }
+
+          @if ((!collapsed() || isMobile()) && isGrupoOpen('personal')) {
+            <ul id="submenu-personal" class="sublist">
+              @if (puedeVerEmpleados()) {
+                <li>
+                  <a
+                    class="item subitem"
+                    appButtonSound="hi75-soft"
+                    routerLink="/empleados"
+                    routerLinkActive="is-active"
+                    ariaCurrentWhenActive="page"
+                  >
+                    <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'empleados' }" />
+                    <span class="item-label">Empleados</span>
+                  </a>
+                </li>
+              }
+              @if (puedeVerSemaforo()) {
+                <li>
+                  <a
+                    class="item subitem"
+                    appButtonSound="hi75-soft"
+                    routerLink="/semaforo-documentos"
+                    routerLinkActive="is-active"
+                    ariaCurrentWhenActive="page"
+                  >
+                    <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'semaforo' }" />
+                    <span class="item-label">Semáforo de documentos</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
         </li>
       }
 
-      @if (puedeVerSemaforo()) {
+      @if (puedeVerComunicados()) {
         <li>
-          <a
-            class="item"
+          <button
+            type="button"
+            class="item is-branch"
             appButtonSound="hi75-soft"
-            routerLink="/semaforo-documentos"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
-            data-tooltip-key="semaforo"
-            [attr.aria-label]="collapsed() ? 'Semáforo de documentos' : null"
-            [attr.title]="collapsed() ? 'Semáforo de documentos' : null"
-            [attr.aria-describedby]="tooltipFor('semaforo')"
+            [class.is-branch-active]="isGrupoRoute('comunicados')"
+            [attr.aria-controls]="
+              isRailMode() ? 'rail-submenu-comunicados' : 'submenu-comunicados'
+            "
+            [attr.aria-expanded]="
+              isRailMode() ? railSubmenuPara('comunicados') !== null : isGrupoOpen('comunicados')
+            "
+            data-tooltip-key="comunicados"
+            [attr.aria-label]="collapsed() ? 'Comunicados' : null"
+            [attr.title]="collapsed() ? 'Comunicados' : null"
+            [attr.aria-describedby]="tooltipFor('comunicados')"
+            (click)="toggleGrupo('comunicados', $event)"
           >
             <svg
               class="icon"
@@ -235,206 +348,183 @@
               stroke-linejoin="round"
               aria-hidden="true"
             >
-              <rect x="7.5" y="2.5" width="9" height="19" rx="4.5" />
-              <circle cx="12" cy="7.5" r="1.4" />
-              <circle cx="12" cy="12" r="1.4" />
-              <circle cx="12" cy="16.5" r="1.4" />
+              <rect x="3" y="5" width="18" height="14" rx="2.5" />
+              <path d="m4 7 8 5.5L20 7" />
             </svg>
-            <span class="item-label">Semáforo de documentos</span>
-          </a>
-        </li>
-      }
+            <span class="item-label">Comunicados</span>
+            @if (!collapsed() || isMobile()) {
+              <svg
+                class="branch-chevron"
+                [class.is-open]="isGrupoOpen('comunicados')"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            }
+          </button>
 
-      @if (puedeVerComunicados()) {
-        <li>
-        <button
-          type="button"
-          class="item is-branch"
-          appButtonSound="hi75-soft"
-          [class.is-branch-active]="isComunicadosRoute()"
-          [attr.aria-controls]="
-            isRailMode() ? 'rail-submenu-comunicados' : 'submenu-comunicados'
-          "
-          [attr.aria-expanded]="isRailMode() ? railSubmenuPos() !== null : comunicadosOpen()"
-          data-tooltip-key="comunicados"
-          [attr.aria-label]="collapsed() ? 'Comunicados' : null"
-          [attr.title]="collapsed() ? 'Comunicados' : null"
-          [attr.aria-describedby]="tooltipFor('comunicados')"
-          (click)="toggleComunicados($event)"
-        >
-          <svg
-            class="icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="3" y="5" width="18" height="14" rx="2.5" />
-            <path d="m4 7 8 5.5L20 7" />
-          </svg>
-          <span class="item-label">Comunicados</span>
-          @if (!collapsed() || isMobile()) {
-            <svg
-              class="branch-chevron"
-              [class.is-open]="comunicadosOpen()"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+          @if (collapsed() && !isMobile() && railSubmenuPara('comunicados'); as submenu) {
+            <div
+              id="rail-submenu-comunicados"
+              class="rail-submenu"
+              role="menu"
+              aria-label="Submenú Comunicados"
+              [style.transform]="'translate3d(' + submenu.left + 'px, ' + submenu.top + 'px, 0)'"
             >
-              <path d="m9 6 6 6-6 6" />
-            </svg>
-          }
-        </button>
-
-        @if (collapsed() && !isMobile() && railSubmenuPos(); as submenu) {
-          <div
-            id="rail-submenu-comunicados"
-            class="rail-submenu"
-            role="menu"
-            aria-label="Submenú Comunicados"
-            [style.transform]="'translate3d(' + submenu.left + 'px, ' + submenu.top + 'px, 0)'"
-          >
-            @if (puedeCrearComunicados()) {
-              <a
-                class="rail-submenu-item"
-                appButtonSound="hi75-soft"
-                routerLink="/mensajeria"
-                routerLinkActive="is-active"
-                [routerLinkActiveOptions]="{ exact: true }"
-                (click)="onNuevoCorreoClick()"
-              >
-                Correos masivos
-              </a>
-            }
-            @if (puedeAutorizarComunicados()) {
-              <a
-                class="rail-submenu-item"
-                appButtonSound="hi75-soft"
-                routerLink="/mensajeria/autorizaciones"
-                routerLinkActive="is-active"
-              >
-                <span>Autorizaciones</span>
-                @if (pendientesCount() > 0) {
-                  <span class="nav-badge">{{ pendientesCount() }}</span>
-                }
-              </a>
-            }
-            @if (puedeCrearComunicados()) {
-              <a
-                class="rail-submenu-item"
-                appButtonSound="hi75-soft"
-                routerLink="/mensajeria/borradores"
-                routerLinkActive="is-active"
-              >
-                <span>Borradores</span>
-                @if (borradoresCount() > 0) {
-                  <span class="nav-badge">{{ borradoresCount() }}</span>
-                }
-              </a>
-            }
-            @if (puedeVerHistorialComunicados()) {
-              <a
-                class="rail-submenu-item"
-                appButtonSound="hi75-soft"
-                routerLink="/mensajeria/historial"
-                routerLinkActive="is-active"
-              >
-                <span>Historial de envíos</span>
-              </a>
-            }
-          </div>
-        }
-
-        @if ((!collapsed() || isMobile()) && comunicadosOpen()) {
-          <ul id="submenu-comunicados" class="sublist">
-            @if (puedeCrearComunicados()) {
-              <li>
+              @if (puedeCrearComunicados()) {
                 <a
-                  class="item subitem"
+                  class="rail-submenu-item"
                   appButtonSound="hi75-soft"
                   routerLink="/mensajeria"
                   routerLinkActive="is-active"
                   [routerLinkActiveOptions]="{ exact: true }"
-                  ariaCurrentWhenActive="page"
                   (click)="onNuevoCorreoClick()"
                 >
-                  <span class="item-label">Correos masivos</span>
+                  <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'correos' }" />
+                  <span>Correos masivos</span>
                 </a>
-              </li>
-            }
-            @if (puedeAutorizarComunicados()) {
-              <li>
+              }
+              @if (puedeAutorizarComunicados()) {
                 <a
-                  class="item subitem"
+                  class="rail-submenu-item"
                   appButtonSound="hi75-soft"
                   routerLink="/mensajeria/autorizaciones"
                   routerLinkActive="is-active"
-                  ariaCurrentWhenActive="page"
                 >
-                  <span class="item-label">Autorizaciones</span>
+                  <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'autorizaciones' }" />
+                  <span>Autorizaciones</span>
                   @if (pendientesCount() > 0) {
-                    <span class="nav-badge" [attr.aria-label]="pendientesCount() + ' pendientes'">
-                      {{ pendientesCount() }}
-                    </span>
+                    <span class="nav-badge">{{ pendientesCount() }}</span>
                   }
                 </a>
-              </li>
-            }
-            @if (puedeCrearComunicados()) {
-              <li>
+              }
+              @if (puedeCrearComunicados()) {
                 <a
-                  class="item subitem"
+                  class="rail-submenu-item"
                   appButtonSound="hi75-soft"
                   routerLink="/mensajeria/borradores"
                   routerLinkActive="is-active"
-                  ariaCurrentWhenActive="page"
                 >
-                  <span class="item-label">Borradores</span>
+                  <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'borradores' }" />
+                  <span>Borradores</span>
                   @if (borradoresCount() > 0) {
-                    <span class="nav-badge" [attr.aria-label]="borradoresCount() + ' borradores'">
-                      {{ borradoresCount() }}
-                    </span>
+                    <span class="nav-badge">{{ borradoresCount() }}</span>
                   }
                 </a>
-              </li>
-            }
-            @if (puedeVerHistorialComunicados()) {
-              <li>
+              }
+              @if (puedeVerHistorialComunicados()) {
                 <a
-                  class="item subitem"
+                  class="rail-submenu-item"
                   appButtonSound="hi75-soft"
                   routerLink="/mensajeria/historial"
                   routerLinkActive="is-active"
-                  ariaCurrentWhenActive="page"
                 >
-                  <span class="item-label">Historial de envíos</span>
+                  <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'historial' }" />
+                  <span>Historial de envíos</span>
                 </a>
-              </li>
-            }
-          </ul>
-        }
+              }
+            </div>
+          }
+
+          @if ((!collapsed() || isMobile()) && isGrupoOpen('comunicados')) {
+            <ul id="submenu-comunicados" class="sublist">
+              @if (puedeCrearComunicados()) {
+                <li>
+                  <a
+                    class="item subitem"
+                    appButtonSound="hi75-soft"
+                    routerLink="/mensajeria"
+                    routerLinkActive="is-active"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    ariaCurrentWhenActive="page"
+                    (click)="onNuevoCorreoClick()"
+                  >
+                    <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'correos' }" />
+                    <span class="item-label">Correos masivos</span>
+                  </a>
+                </li>
+              }
+              @if (puedeAutorizarComunicados()) {
+                <li>
+                  <a
+                    class="item subitem"
+                    appButtonSound="hi75-soft"
+                    routerLink="/mensajeria/autorizaciones"
+                    routerLinkActive="is-active"
+                    ariaCurrentWhenActive="page"
+                  >
+                    <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'autorizaciones' }" />
+                    <span class="item-label">Autorizaciones</span>
+                    @if (pendientesCount() > 0) {
+                      <span class="nav-badge" [attr.aria-label]="pendientesCount() + ' pendientes'">
+                        {{ pendientesCount() }}
+                      </span>
+                    }
+                  </a>
+                </li>
+              }
+              @if (puedeCrearComunicados()) {
+                <li>
+                  <a
+                    class="item subitem"
+                    appButtonSound="hi75-soft"
+                    routerLink="/mensajeria/borradores"
+                    routerLinkActive="is-active"
+                    ariaCurrentWhenActive="page"
+                  >
+                    <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'borradores' }" />
+                    <span class="item-label">Borradores</span>
+                    @if (borradoresCount() > 0) {
+                      <span class="nav-badge" [attr.aria-label]="borradoresCount() + ' borradores'">
+                        {{ borradoresCount() }}
+                      </span>
+                    }
+                  </a>
+                </li>
+              }
+              @if (puedeVerHistorialComunicados()) {
+                <li>
+                  <a
+                    class="item subitem"
+                    appButtonSound="hi75-soft"
+                    routerLink="/mensajeria/historial"
+                    routerLinkActive="is-active"
+                    ariaCurrentWhenActive="page"
+                  >
+                    <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'historial' }" />
+                    <span class="item-label">Historial de envíos</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
         </li>
       }
 
-      @if (puedeVerJustificacionesRh()) {
+      @if (puedeVerSolicitudes()) {
         <li>
-          <a
-            class="item"
+          <button
+            type="button"
+            class="item is-branch"
             appButtonSound="hi75-soft"
-            routerLink="/operacion/justificaciones"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
-            data-tooltip-key="rh-justificaciones"
-            [attr.aria-label]="collapsed() ? 'Justificaciones' : null"
-            [attr.title]="collapsed() ? 'Justificaciones' : null"
-            [attr.aria-describedby]="tooltipFor('rh-justificaciones')"
+            [class.is-branch-active]="isGrupoRoute('solicitudes')"
+            [attr.aria-controls]="
+              isRailMode() ? 'rail-submenu-solicitudes' : 'submenu-solicitudes'
+            "
+            [attr.aria-expanded]="
+              isRailMode() ? railSubmenuPara('solicitudes') !== null : isGrupoOpen('solicitudes')
+            "
+            data-tooltip-key="solicitudes"
+            [attr.aria-label]="collapsed() ? 'Solicitudes' : null"
+            [attr.title]="collapsed() ? 'Solicitudes' : null"
+            [attr.aria-describedby]="tooltipFor('solicitudes')"
+            (click)="toggleGrupo('solicitudes', $event)"
           >
             <svg
               class="icon"
@@ -449,39 +539,89 @@
               <path d="M9 12l2 2 4-4" />
               <rect x="4" y="4" width="16" height="16" rx="2" />
             </svg>
-            <span class="item-label">Justificaciones</span>
-          </a>
-        </li>
-      }
+            <span class="item-label">Solicitudes</span>
+            @if (!collapsed() || isMobile()) {
+              <svg
+                class="branch-chevron"
+                [class.is-open]="isGrupoOpen('solicitudes')"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            }
+          </button>
 
-      @if (puedeVerDiasEconomicosRh()) {
-        <li>
-          <a
-            class="item"
-            appButtonSound="hi75-soft"
-            routerLink="/operacion/dias-economicos"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
-            data-tooltip-key="rh-dias"
-            [attr.aria-label]="collapsed() ? 'Días Económicos' : null"
-            [attr.title]="collapsed() ? 'Días Económicos' : null"
-            [attr.aria-describedby]="tooltipFor('rh-dias')"
-          >
-            <svg
-              class="icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+          @if (collapsed() && !isMobile() && railSubmenuPara('solicitudes'); as submenu) {
+            <div
+              id="rail-submenu-solicitudes"
+              class="rail-submenu"
+              role="menu"
+              aria-label="Submenú Solicitudes"
+              [style.transform]="'translate3d(' + submenu.left + 'px, ' + submenu.top + 'px, 0)'"
             >
-              <rect x="3" y="4" width="18" height="17" rx="2" />
-              <path d="M8 2v4M16 2v4M3 10h18" />
-            </svg>
-            <span class="item-label">Días Económicos</span>
-          </a>
+              @if (puedeVerJustificacionesRh()) {
+                <a
+                  class="rail-submenu-item"
+                  appButtonSound="hi75-soft"
+                  routerLink="/operacion/justificaciones"
+                  routerLinkActive="is-active"
+                >
+                  <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'justificaciones' }" />
+                  <span>Justificaciones</span>
+                </a>
+              }
+              @if (puedeVerDiasEconomicosRh()) {
+                <a
+                  class="rail-submenu-item"
+                  appButtonSound="hi75-soft"
+                  routerLink="/operacion/dias-economicos"
+                  routerLinkActive="is-active"
+                >
+                  <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'dias-economicos' }" />
+                  <span>Días Económicos</span>
+                </a>
+              }
+            </div>
+          }
+
+          @if ((!collapsed() || isMobile()) && isGrupoOpen('solicitudes')) {
+            <ul id="submenu-solicitudes" class="sublist">
+              @if (puedeVerJustificacionesRh()) {
+                <li>
+                  <a
+                    class="item subitem"
+                    appButtonSound="hi75-soft"
+                    routerLink="/operacion/justificaciones"
+                    routerLinkActive="is-active"
+                    ariaCurrentWhenActive="page"
+                  >
+                    <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'justificaciones' }" />
+                    <span class="item-label">Justificaciones</span>
+                  </a>
+                </li>
+              }
+              @if (puedeVerDiasEconomicosRh()) {
+                <li>
+                  <a
+                    class="item subitem"
+                    appButtonSound="hi75-soft"
+                    routerLink="/operacion/dias-economicos"
+                    routerLinkActive="is-active"
+                    ariaCurrentWhenActive="page"
+                  >
+                    <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'dias-economicos' }" />
+                    <span class="item-label">Días Económicos</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
         </li>
       }
     </ul>
@@ -495,18 +635,26 @@
     }
 
     <ul class="list" [attr.aria-labelledby]="collapsed() ? null : 'sidebar-section-sistema'">
-      @if (puedeVerCatalogos()) {
+      @if (puedeVerNormatividad()) {
         <li>
-          <a
-            class="item"
+          <button
+            type="button"
+            class="item is-branch"
             appButtonSound="hi75-soft"
-            routerLink="/admin/catalogos"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
-            data-tooltip-key="catalogos"
-            [attr.aria-label]="collapsed() ? 'Catálogos' : null"
-            [attr.title]="collapsed() ? 'Catálogos' : null"
-            [attr.aria-describedby]="tooltipFor('catalogos')"
+            [class.is-branch-active]="isGrupoRoute('normatividad')"
+            [attr.aria-controls]="
+              isRailMode() ? 'rail-submenu-normatividad' : 'submenu-normatividad'
+            "
+            [attr.aria-expanded]="
+              isRailMode()
+                ? railSubmenuPara('normatividad') !== null
+                : isGrupoOpen('normatividad')
+            "
+            data-tooltip-key="normatividad"
+            [attr.aria-label]="collapsed() ? 'Normatividad' : null"
+            [attr.title]="collapsed() ? 'Normatividad' : null"
+            [attr.aria-describedby]="tooltipFor('normatividad')"
+            (click)="toggleGrupo('normatividad', $event)"
           >
             <svg
               class="icon"
@@ -522,23 +670,129 @@
               <path d="M4 12.2l8 3.5 8-3.5" />
               <path d="M4 16.6l8 3.5 8-3.5" />
             </svg>
-            <span class="item-label">Catálogos</span>
-          </a>
+            <span class="item-label">Normatividad</span>
+            @if (!collapsed() || isMobile()) {
+              <svg
+                class="branch-chevron"
+                [class.is-open]="isGrupoOpen('normatividad')"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            }
+          </button>
+
+          @if (collapsed() && !isMobile() && railSubmenuPara('normatividad'); as submenu) {
+            <div
+              id="rail-submenu-normatividad"
+              class="rail-submenu"
+              role="menu"
+              aria-label="Submenú Normatividad"
+              [style.transform]="'translate3d(' + submenu.left + 'px, ' + submenu.top + 'px, 0)'"
+            >
+              @if (puedeVerCatalogos()) {
+                <a
+                  class="rail-submenu-item"
+                  appButtonSound="hi75-soft"
+                  routerLink="/admin/catalogos"
+                  routerLinkActive="is-active"
+                >
+                  <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'catalogos' }" />
+                  <span>Catálogos</span>
+                </a>
+              }
+              @if (puedeVerReglas()) {
+                <a
+                  class="rail-submenu-item"
+                  appButtonSound="hi75-soft"
+                  routerLink="/admin/reglas-rit"
+                  routerLinkActive="is-active"
+                >
+                  <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'reglas-rit' }" />
+                  <span>Reglas RIT</span>
+                </a>
+                <a
+                  class="rail-submenu-item"
+                  appButtonSound="hi75-soft"
+                  routerLink="/admin/reglas-dias-economicos"
+                  routerLinkActive="is-active"
+                >
+                  <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'parametros-dias' }" />
+                  <span>Parámetros Días</span>
+                </a>
+              }
+            </div>
+          }
+
+          @if ((!collapsed() || isMobile()) && isGrupoOpen('normatividad')) {
+            <ul id="submenu-normatividad" class="sublist">
+              @if (puedeVerCatalogos()) {
+                <li>
+                  <a
+                    class="item subitem"
+                    appButtonSound="hi75-soft"
+                    routerLink="/admin/catalogos"
+                    routerLinkActive="is-active"
+                    ariaCurrentWhenActive="page"
+                  >
+                    <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'catalogos' }" />
+                    <span class="item-label">Catálogos</span>
+                  </a>
+                </li>
+              }
+              @if (puedeVerReglas()) {
+                <li>
+                  <a
+                    class="item subitem"
+                    appButtonSound="hi75-soft"
+                    routerLink="/admin/reglas-rit"
+                    routerLinkActive="is-active"
+                    ariaCurrentWhenActive="page"
+                  >
+                    <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'reglas-rit' }" />
+                    <span class="item-label">Reglas RIT</span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    class="item subitem"
+                    appButtonSound="hi75-soft"
+                    routerLink="/admin/reglas-dias-economicos"
+                    routerLinkActive="is-active"
+                    ariaCurrentWhenActive="page"
+                  >
+                    <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'parametros-dias' }" />
+                    <span class="item-label">Parámetros Días</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
         </li>
       }
 
-      @if (puedeVerReglas()) {
+      @if (puedeVerSeguridad()) {
         <li>
-          <a
-            class="item"
+          <button
+            type="button"
+            class="item is-branch"
             appButtonSound="hi75-soft"
-            routerLink="/admin/reglas-rit"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
-            data-tooltip-key="reglas-rit"
-            [attr.aria-label]="collapsed() ? 'Reglas RIT' : null"
-            [attr.title]="collapsed() ? 'Reglas RIT' : null"
-            [attr.aria-describedby]="tooltipFor('reglas-rit')"
+            [class.is-branch-active]="isGrupoRoute('seguridad')"
+            [attr.aria-controls]="isRailMode() ? 'rail-submenu-seguridad' : 'submenu-seguridad'"
+            [attr.aria-expanded]="
+              isRailMode() ? railSubmenuPara('seguridad') !== null : isGrupoOpen('seguridad')
+            "
+            data-tooltip-key="seguridad"
+            [attr.aria-label]="collapsed() ? 'Seguridad' : null"
+            [attr.title]="collapsed() ? 'Seguridad' : null"
+            [attr.aria-describedby]="tooltipFor('seguridad')"
+            (click)="toggleGrupo('seguridad', $event)"
           >
             <svg
               class="icon"
@@ -550,103 +804,91 @@
               stroke-linejoin="round"
               aria-hidden="true"
             >
-              <path d="M12 3v18M3 7h18M5 7l2 6h-4l2-6ZM19 7l2 6h-4l2-6Z" />
+              <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3Z" />
             </svg>
-            <span class="item-label">Reglas RIT</span>
-          </a>
-        </li>
+            <span class="item-label">Seguridad</span>
+            @if (!collapsed() || isMobile()) {
+              <svg
+                class="branch-chevron"
+                [class.is-open]="isGrupoOpen('seguridad')"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            }
+          </button>
 
-        <li>
-          <a
-            class="item"
-            appButtonSound="hi75-soft"
-            routerLink="/admin/reglas-dias-economicos"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
-            data-tooltip-key="reglas-dias"
-            [attr.aria-label]="collapsed() ? 'Parámetros Días' : null"
-            [attr.title]="collapsed() ? 'Parámetros Días' : null"
-            [attr.aria-describedby]="tooltipFor('reglas-dias')"
-          >
-            <svg
-              class="icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+          @if (collapsed() && !isMobile() && railSubmenuPara('seguridad'); as submenu) {
+            <div
+              id="rail-submenu-seguridad"
+              class="rail-submenu"
+              role="menu"
+              aria-label="Submenú Seguridad"
+              [style.transform]="'translate3d(' + submenu.left + 'px, ' + submenu.top + 'px, 0)'"
             >
-              <circle cx="12" cy="12" r="3" />
-              <path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12" />
-            </svg>
-            <span class="item-label">Parámetros Días</span>
-          </a>
-        </li>
-      }
+              @if (puedeVerBitacora()) {
+                <a
+                  class="rail-submenu-item"
+                  appButtonSound="hi75-soft"
+                  routerLink="/bitacora"
+                  routerLinkActive="is-active"
+                >
+                  <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'bitacora' }" />
+                  <span>Bitácora</span>
+                </a>
+              }
+              @if (puedeGestionarUsuarios()) {
+                <a
+                  class="rail-submenu-item"
+                  appButtonSound="hi75-soft"
+                  routerLink="/admin/usuarios"
+                  routerLinkActive="is-active"
+                >
+                  <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'usuarios' }" />
+                  <span>Usuarios y roles</span>
+                </a>
+              }
+            </div>
+          }
 
-      @if (puedeVerBitacora()) {
-        <li>
-          <a
-            class="item"
-            appButtonSound="hi75-soft"
-            routerLink="/bitacora"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
-            data-tooltip-key="bitacora"
-            [attr.aria-label]="collapsed() ? 'Bitácora' : null"
-            [attr.title]="collapsed() ? 'Bitácora' : null"
-            [attr.aria-describedby]="tooltipFor('bitacora')"
-          >
-            <svg
-              class="icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M7 4.5h7l3 3V19a1.5 1.5 0 0 1-1.5 1.5h-8.5A1.5 1.5 0 0 1 5.5 19V6A1.5 1.5 0 0 1 7 4.5Z" />
-              <path d="M14 4.5V8h3.5" />
-              <path d="M9 12h6" />
-              <path d="M9 15.5h6" />
-            </svg>
-            <span class="item-label">Bitácora</span>
-          </a>
-        </li>
-      }
-
-      @if (puedeGestionarUsuarios()) {
-        <li>
-          <a
-            class="item"
-            appButtonSound="hi75-soft"
-            routerLink="/admin/usuarios"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
-            data-tooltip-key="usuarios"
-            [attr.aria-label]="collapsed() ? 'Usuarios y roles' : null"
-            [attr.title]="collapsed() ? 'Usuarios y roles' : null"
-            [attr.aria-describedby]="tooltipFor('usuarios')"
-          >
-            <svg
-              class="icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Z" />
-              <path d="M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1" />
-            </svg>
-            <span class="item-label">Usuarios y roles</span>
-          </a>
+          @if ((!collapsed() || isMobile()) && isGrupoOpen('seguridad')) {
+            <ul id="submenu-seguridad" class="sublist">
+              @if (puedeVerBitacora()) {
+                <li>
+                  <a
+                    class="item subitem"
+                    appButtonSound="hi75-soft"
+                    routerLink="/bitacora"
+                    routerLinkActive="is-active"
+                    ariaCurrentWhenActive="page"
+                  >
+                    <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'bitacora' }" />
+                    <span class="item-label">Bitácora</span>
+                  </a>
+                </li>
+              }
+              @if (puedeGestionarUsuarios()) {
+                <li>
+                  <a
+                    class="item subitem"
+                    appButtonSound="hi75-soft"
+                    routerLink="/admin/usuarios"
+                    routerLinkActive="is-active"
+                    ariaCurrentWhenActive="page"
+                  >
+                    <ng-container *ngTemplateOutlet="submenuIcon; context: { $implicit: 'usuarios' }" />
+                    <span class="item-label">Usuarios y roles</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
         </li>
       }
 
@@ -708,3 +950,80 @@
     {{ tooltip.text }}
   </div>
 }
+
+<ng-template #submenuIcon let-key>
+  <svg
+    class="subicon"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    @switch (key) {
+      @case ('empleados') {
+        <path d="M16 19v-1.6a3.4 3.4 0 0 0-3.4-3.4H7.4A3.4 3.4 0 0 0 4 17.4V19" />
+        <circle cx="10" cy="8" r="3.6" />
+      }
+      @case ('semaforo') {
+        <rect x="7" y="3" width="10" height="18" rx="3" />
+        <circle cx="12" cy="7.5" r="1.2" />
+        <circle cx="12" cy="12" r="1.2" />
+        <circle cx="12" cy="16.5" r="1.2" />
+      }
+      @case ('correos') {
+        <rect x="3" y="5.5" width="18" height="13" rx="2" />
+        <path d="M3 7l9 6 9-6" />
+      }
+      @case ('autorizaciones') {
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M8.5 12.2l2.3 2.3 4.7-4.8" />
+      }
+      @case ('borradores') {
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      }
+      @case ('historial') {
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5v4.5l3 2" />
+      }
+      @case ('justificaciones') {
+        <path d="M6 3h9l4 4v14H6V3Z" />
+        <path d="M15 3v4h4" />
+        <path d="M9.5 14l1.8 1.8 3.2-3.3" />
+      }
+      @case ('dias-economicos') {
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M8 3v4M16 3v4M3 10h18" />
+      }
+      @case ('catalogos') {
+        <rect x="4" y="4" width="7" height="7" rx="1.5" />
+        <rect x="13" y="4" width="7" height="7" rx="1.5" />
+        <rect x="4" y="13" width="7" height="7" rx="1.5" />
+        <rect x="13" y="13" width="7" height="7" rx="1.5" />
+      }
+      @case ('reglas-rit') {
+        <path d="M6 4h11a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+        <path d="M8 9h7M8 13h5" />
+      }
+      @case ('parametros-dias') {
+        <path d="M4 7h16M4 12h16M4 17h16" />
+        <circle cx="9" cy="7" r="2" />
+        <circle cx="15" cy="12" r="2" />
+        <circle cx="10" cy="17" r="2" />
+      }
+      @case ('bitacora') {
+        <path d="M8 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8" />
+        <path d="M5 4h3v16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+        <path d="M11 9h6M11 13h6M11 17h4" />
+      }
+      @case ('usuarios') {
+        <circle cx="9.5" cy="8.5" r="3.5" />
+        <path d="M3.5 19v-1.5a3.5 3.5 0 0 1 3.5-3.5h5a3.5 3.5 0 0 1 3.5 3.5V19" />
+        <path d="M17.5 8.5v4M15.5 10.5h4" />
+      }
+    }
+  </svg>
+</ng-template>

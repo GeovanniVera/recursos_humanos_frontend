@@ -126,46 +126,26 @@
   </div>
 </section>
 
-<!-- Drawer: Vista previa y resolución -->
+<!-- Drawer: Vista previa y resolución (Carta postal) -->
 <app-drawer
   [(open)]="drawerOpen"
+  [bare]="true"
   [title]="seleccionado()?.folio ?? 'Vista previa del comunicado'"
   side="right"
   size="lg"
 >
   @if (seleccionado(); as item) {
-    <div class="drawer-content">
-      <div class="detail-meta-grid">
-        <div class="meta-box">
-          <span class="meta-label">Solicitante</span>
-          <span>{{ item.autor.nombre }}</span>
-        </div>
-        <div class="meta-box">
-          <span class="meta-label">Segmentación</span>
-          <span>{{ modoTexto(item) }}</span>
-        </div>
-        <div class="meta-box">
-          <span class="meta-label">Destinatarios</span>
-          <span>{{ item.total_destinatarios }} ({{ item.enviados }} env. / {{ item.fallidos }} err.)</span>
-        </div>
-      </div>
-
-      @if (item.archivos && item.archivos.length > 0) {
-        <div class="attachments-row">
-          <span class="meta-label">Archivos adjuntos:</span>
-          <div class="chips-wrap">
-            @for (arch of item.archivos; track arch.id) {
-              <button type="button" class="attach-btn" (click)="descargarArchivo(item.id, arch)">
-                {{ arch.nombre_original }} ({{ formatBytes(arch.tamano_bytes) }})
-              </button>
-            }
-          </div>
-        </div>
-      }
-
-      <app-mail-preview [folio]="item.folio" [subject]="previewSubject()" [bodyHtml]="previewBodySafe()"
-        [attachments]="item.archivos ?? []" [showAutoReplyNotice]="false" />
-
+    <app-comunicado-carta
+      [item]="item"
+      [modoTexto]="modoTexto(item)"
+      [fechaEnvioTexto]="fechaHoraTexto(item.fecha_solicitud ?? item.fecha_creacion)"
+      [previewSubject]="previewSubject()"
+      [previewBodySafe]="previewBodySafe()"
+      [mostrarAcuse]="false"
+      [mostrarRefrescar]="false"
+      (cerrar)="drawerOpen.set(false)"
+      (descargarArchivo)="descargarArchivo(item.id, $event)"
+    >
       @if (item.status === 'RECHAZADO' && item.feedback_rechazo) {
         <app-alert-banner
           variant="error"
@@ -198,36 +178,34 @@
           ></textarea>
         </div>
       }
-    </div>
-  }
 
-  <ng-template #actions>
-    @if (seleccionado(); as item) {
-      <app-button variant="ghost" (click)="drawerOpen.set(false)">Cerrar</app-button>
+      <div class="drawer-actions-bar">
+        <app-button variant="ghost" (click)="drawerOpen.set(false)">Cerrar</app-button>
 
-      @if (puedeEditarRechazado(item)) {
-        <app-button variant="primary" (click)="editarRechazado(item)">
-          Editar y reenviar
-        </app-button>
-      }
-
-      @if (item.status === 'PEND_AUT' && esAutorizador()) {
-        @if (!rejectFormOpen()) {
-          <app-button variant="danger" (click)="rejectFormOpen.set(true)">
-            Rechazar con feedback
-          </app-button>
-          <app-button variant="primary" [loading]="resolviendo()" (click)="aprobar(item)">
-            Aprobar y Enviar
-          </app-button>
-        } @else {
-          <app-button variant="secondary" (click)="rejectFormOpen.set(false)">
-            Cancelar rechazo
-          </app-button>
-          <app-button variant="danger" [loading]="resolviendo()" (click)="confirmarRechazo(item)">
-            Confirmar rechazo
+        @if (puedeEditarRechazado(item)) {
+          <app-button variant="primary" (click)="editarRechazado(item)">
+            Editar y reenviar
           </app-button>
         }
-      }
-    }
-  </ng-template>
+
+        @if (item.status === 'PEND_AUT' && esAutorizador()) {
+          @if (!rejectFormOpen()) {
+            <app-button variant="danger" (click)="rejectFormOpen.set(true)">
+              Rechazar con feedback
+            </app-button>
+            <app-button variant="primary" [loading]="resolviendo()" (click)="aprobar(item)">
+              Aprobar y Enviar
+            </app-button>
+          } @else {
+            <app-button variant="secondary" (click)="rejectFormOpen.set(false)">
+              Cancelar rechazo
+            </app-button>
+            <app-button variant="danger" [loading]="resolviendo()" (click)="confirmarRechazo(item)">
+              Confirmar rechazo
+            </app-button>
+          }
+        }
+      </div>
+    </app-comunicado-carta>
+  }
 </app-drawer>

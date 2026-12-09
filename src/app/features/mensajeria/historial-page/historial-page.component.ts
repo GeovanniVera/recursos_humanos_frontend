@@ -37,6 +37,7 @@ import { RowFlag, RowFlagTone } from '../../../shared/ui/row-flag/row-flag.compo
 import { RowLink } from '../../../shared/ui/row-link/row-link.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { TourButton } from '../../../shared/ui/tour-button/tour-button.component';
+import { ComunicadoCartaComponent } from '../comunicado-carta/comunicado-carta.component';
 import { MailPreview } from '../mail-preview/mail-preview.component';
 
 type FiltroHistorial =
@@ -87,7 +88,7 @@ const DENSIDADES: readonly { id: TableDensity; label: string }[] = [
     Drawer,
     Button,
     AlertBanner,
-    MailPreview,
+    ComunicadoCartaComponent,
     TourButton,
   ],
   templateUrl: './historial-page.component.html',

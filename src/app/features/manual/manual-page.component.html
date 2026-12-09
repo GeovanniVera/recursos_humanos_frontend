@@ -1,0 +1,290 @@
+<section class="manual-shell" aria-label="Manual interactivo de usuario">
+  <header class="manual-head">
+    <div class="head-copy">
+      <p class="mono gold">Guía de inicio · Recursos Humanos</p>
+      <p class="head-sub">
+        Libreta personalizada para <strong>{{ nombreUsuario() }}</strong> · Rol:
+        <span class="role-badge">{{ rolTexto() }}</span>
+      </p>
+    </div>
+
+    <div class="head-meta mono">
+      <span>{{ guiasVisibles().length }} módulos</span>
+      <span>·</span>
+      <span>{{ totalPermisos() }} permisos</span>
+      @if (guiasVisibles().length > 0) {
+        <button
+          type="button"
+          class="index-toggle mono"
+          title="Abrir o cerrar índice (Ctrl+I)"
+          [attr.aria-expanded]="indexDrawerOpen()"
+          aria-controls="manual-index-drawer"
+          (click)="toggleIndexDrawer()"
+        >
+          {{ indexDrawerOpen() ? 'Cerrar índice ✕' : 'Índice rápido (Ctrl+I) ☰' }}
+        </button>
+      }
+    </div>
+  </header>
+
+  <div class="stage" #stageEl>
+    <div class="wrap" [style.transform]="'scale(' + bookScale() + ')'">
+      <div class="book" [style.transform]="bookTransform()">
+        @for (hoja of hojas(); track hoja.index) {
+          <div
+            class="leaf"
+            [class.cv]="hoja.isCover"
+            [class.flipped]="hoja.index < currentLeaf()"
+            [style.zIndex]="zIndexOf(hoja.index)"
+            (click)="onLeafClick(hoja.index)"
+          >
+            <!-- Cara frontal -->
+            <div class="face front">
+              @switch (hoja.front.tipo) {
+                @case ('cover') {
+                  <section class="pg cover">
+                    <div class="seal">RH</div>
+                    <small>Manual de usuario</small>
+                    <h1>Sistema de<br />Recursos Humanos</h1>
+                    <small>Rol · {{ rolTexto() }}</small>
+                    <div class="emboss">Estado de México · ¡El poder de servir!</div>
+                  </section>
+                }
+                @case ('index') {
+                  <section class="pg">
+                    <p class="kicker">Contenido</p>
+                    <h2>Índice</h2>
+                    @if (guiasVisibles().length === 0) {
+                      <p class="empty-note">
+                        Tu cuenta aún no tiene módulos habilitados. Solicita a Sistemas o
+                        Administración la asignación de permisos para tu rol.
+                      </p>
+                      <button
+                        type="button"
+                        class="go"
+                        (click)="navegarModulo('/ajustes', $event)"
+                      >
+                        Ir a Ajustes →
+                      </button>
+                    } @else {
+                      <ul class="idx">
+                        @for (mod of guiasVisibles(); track mod.id) {
+                          <li (click)="goToPage(mod.pageNum, $event)">
+                            <b>{{ mod.titulo }}</b>
+                            <i></i>
+                            <span>{{ mod.pageNum }}</span>
+                          </li>
+                        }
+                      </ul>
+                    }
+                    <span class="num">{{ hoja.front.pageNum }}</span>
+                  </section>
+                }
+                @case ('module') {
+                  @if (hoja.front.modulo; as mod) {
+                    <section class="pg">
+                      <p class="kicker">Módulo {{ (mod.modIndex + 1).toString().padStart(2, '0') }}</p>
+                      <h2>{{ mod.titulo }}</h2>
+                      <p>{{ mod.resumen }}</p>
+                      <ol class="steps">
+                        @for (paso of mod.pasos; track paso.texto) {
+                          <li>
+                            <span>{{ paso.texto }}</span>
+                            @if (paso.ruta) {
+                              <button
+                                type="button"
+                                class="step-link"
+                                (click)="ejecutarAccionPaso(paso, $event)"
+                              >
+                                {{ paso.accionTexto ?? 'Abrir' }} →
+                              </button>
+                            }
+                          </li>
+                        }
+                      </ol>
+                      <div class="page-actions">
+                        <button
+                          type="button"
+                          class="go"
+                          (click)="navegarModulo(mod.ruta, $event)"
+                        >
+                          Ir a {{ mod.etiquetaBoton }} →
+                        </button>
+                        @if (mod.tourId; as tourId) {
+                          <button
+                            type="button"
+                            class="go go-tour"
+                            (click)="iniciarTourModulo(mod.ruta, tourId, $event)"
+                          >
+                            Ver tour guiado →
+                          </button>
+                        }
+                      </div>
+                      <span class="num">{{ hoja.front.pageNum }}</span>
+                    </section>
+                  }
+                }
+                @case ('notes') {
+                  <section class="pg">
+                    <p class="kicker">Notas</p>
+                    <h2>Espacio libre</h2>
+                    <p>
+                      Este manual refleja únicamente los módulos y botones autorizados para tu
+                      sesión actual.
+                    </p>
+                    <span class="num">{{ hoja.front.pageNum }}</span>
+                  </section>
+                }
+              }
+            </div>
+
+            <!-- Cara trasera -->
+            <div class="face back">
+              @switch (hoja.back.tipo) {
+                @case ('welcome') {
+                  <section class="pg">
+                    <p class="kicker">Guía de inicio</p>
+                    <h2>Bienvenido, {{ nombreUsuario() }}</h2>
+                    <p>
+                      Rol activo: <span class="tag">{{ rolTexto() }}</span><br />
+                      Este manual muestra paso a paso únicamente las acciones habilitadas para tu
+                      cuenta.
+                    </p>
+                    <p class="hint-copy">
+                      <b>Cómo leerlo:</b> usa las flechas del teclado, toca una página o elige un
+                      separador abajo.
+                    </p>
+                    <p class="hint-copy">
+                      <b>Tu llave ({{ totalPermisos() }} permisos):</b>
+                    </p>
+                    @if (permisosLista().length === 0) {
+                      <div class="perms"><span>sin permisos asignados</span></div>
+                    } @else {
+                      <div class="perms">
+                        @for (permiso of permisosLista(); track permiso) {
+                          <span>{{ permiso }}</span>
+                        }
+                      </div>
+                    }
+                  </section>
+                }
+                @case ('module') {
+                  @if (hoja.back.modulo; as mod) {
+                    <section class="pg">
+                      <p class="kicker">Módulo {{ (mod.modIndex + 1).toString().padStart(2, '0') }}</p>
+                      <h2>{{ mod.titulo }}</h2>
+                      <p>{{ mod.resumen }}</p>
+                      <ol class="steps">
+                        @for (paso of mod.pasos; track paso.texto) {
+                          <li>
+                            <span>{{ paso.texto }}</span>
+                            @if (paso.ruta) {
+                              <button
+                                type="button"
+                                class="step-link"
+                                (click)="ejecutarAccionPaso(paso, $event)"
+                              >
+                                {{ paso.accionTexto ?? 'Abrir' }} →
+                              </button>
+                            }
+                          </li>
+                        }
+                      </ol>
+                      <div class="page-actions">
+                        <button
+                          type="button"
+                          class="go"
+                          (click)="navegarModulo(mod.ruta, $event)"
+                        >
+                          Ir a {{ mod.etiquetaBoton }} →
+                        </button>
+                        @if (mod.tourId; as tourId) {
+                          <button
+                            type="button"
+                            class="go go-tour"
+                            (click)="iniciarTourModulo(mod.ruta, tourId, $event)"
+                          >
+                            Ver tour guiado →
+                          </button>
+                        }
+                      </div>
+                      <span class="num">{{ hoja.back.pageNum }}</span>
+                    </section>
+                  }
+                }
+                @case ('notes') {
+                  <section class="pg">
+                    <p class="kicker">Notas</p>
+                    <h2>Espacio libre</h2>
+                    <p>
+                      Este manual refleja únicamente los módulos y botones autorizados para tu
+                      sesión actual.
+                    </p>
+                    <span class="num">{{ hoja.back.pageNum }}</span>
+                  </section>
+                }
+                @case ('back') {
+                  <section class="pg cover">
+                    <div class="seal">RH</div>
+                    <small>Fin del manual</small>
+                    <div class="emboss">¡El poder de servir!</div>
+                  </section>
+                }
+              }
+            </div>
+          </div>
+        }
+
+        <div class="rings" [style.opacity]="showRings() ? 1 : 0" aria-hidden="true">
+          @for (ring of rings; track ring) {
+            <i></i>
+          }
+        </div>
+      </div>
+    </div>
+
+    @if (indexDrawerOpen() && guiasVisibles().length > 0) {
+      <aside id="manual-index-drawer" class="index-drawer" aria-label="Índice rápido de módulos">
+        <div class="drawer-head">
+          <span class="mono gold">Índice rápido</span>
+          <span class="mono">{{ guiasVisibles().length }} págs.</span>
+        </div>
+        <div class="drawer-list">
+          @for (mod of guiasVisibles(); track mod.id) {
+            <button
+              type="button"
+              class="drawer-item"
+              [class.on]="isMarkActive(mod.pageNum)"
+              (click)="goToPage(mod.pageNum, $event)"
+            >
+              <span class="drawer-title">{{ mod.titulo }}</span>
+              <span class="drawer-pg mono">{{ mod.pageNum }}</span>
+            </button>
+          }
+        </div>
+      </aside>
+    }
+  </div>
+
+  <footer class="manual-foot">
+    <button
+      type="button"
+      class="nav"
+      aria-label="Página anterior"
+      [disabled]="currentLeaf() === 0"
+      (click)="turn(-1)"
+    >
+      ‹
+    </button>
+    <div class="lbl mono">{{ etiquetaPagina() }}</div>
+    <button
+      type="button"
+      class="nav"
+      aria-label="Página siguiente"
+      [disabled]="currentLeaf() >= totalHojas()"
+      (click)="turn(1)"
+    >
+      ›
+    </button>
+  </footer>
+</section>

@@ -72,6 +72,13 @@
 
       <ng-template #rowActions let-row="$implicit">
         <app-button
+          variant="secondary"
+          size="sm"
+          (click)="vistaPreviaBorrador($event, row)"
+        >
+          Vista previa
+        </app-button>
+        <app-button
           variant="danger"
           size="sm"
           [loading]="eliminandoId() === row['id']"
@@ -112,3 +119,33 @@
     </div>
   </div>
 </section>
+
+<!-- Drawer: Vista previa del borrador (Carta postal) -->
+<app-drawer
+  [(open)]="drawerOpen"
+  [bare]="true"
+  [title]="seleccionado()?.asunto ?? 'Vista previa del borrador'"
+  side="right"
+  size="lg"
+>
+  @if (seleccionado(); as item) {
+    <app-comunicado-carta
+      [item]="item"
+      [modoTexto]="modoTexto(item)"
+      [fechaEnvioTexto]="fechaCortaTexto(item.fecha_creacion)"
+      [previewSubject]="previewSubject()"
+      [previewBodySafe]="previewBodySafe()"
+      [mostrarAcuse]="false"
+      [mostrarRefrescar]="false"
+      (cerrar)="drawerOpen.set(false)"
+      (descargarArchivo)="descargarArchivo(item.id, $event)"
+    >
+      <div class="drawer-actions-bar">
+        <app-button variant="ghost" (click)="drawerOpen.set(false)">Cerrar</app-button>
+        <app-button variant="primary" (click)="abrirBorrador({ id: item.id })">
+          Editar en redactor
+        </app-button>
+      </div>
+    </app-comunicado-carta>
+  }
+</app-drawer>

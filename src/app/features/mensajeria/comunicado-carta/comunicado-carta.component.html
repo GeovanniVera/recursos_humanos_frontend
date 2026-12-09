@@ -1,0 +1,236 @@
+@if (item(); as it) {
+  <div class="env">
+    <div class="paper">
+      <header class="head">
+        <div class="ret">
+          <b>Sistema de Recursos Humanos</b>
+          <span>Universidad Tecnológica de Nezahualcóyotl</span><br />
+          <span>Remitente: {{ it.autor.nombre }}</span>
+          <div class="head-btns">
+            <button type="button" class="close" (click)="cerrar.emit()">Cerrar</button>
+            @if (mostrarRefrescar()) {
+              <button
+                type="button"
+                class="close"
+                [disabled]="cargandoDetalle()"
+                (click)="refrescar.emit()"
+              >
+                {{ cargandoDetalle() ? 'Actualizando…' : 'Actualizar detalle' }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="post" [attr.aria-label]="'Estado del envío: ' + estadoMatasellos()">
+          <div class="stamp" [class.is-season]="selloEsEspecial()">
+            <i>{{ selloIcono() }}</i>
+            <small>{{ selloEtiqueta() }}</small>
+            <small>{{ folioCorto() }}</small>
+          </div>
+          <div class="mark" [class]="estadoClase()" [class.is-season]="selloEsEspecial()">
+            <span>{{ it.folio || 'SIN FOLIO' }}</span>
+            <b>{{ estadoMatasellos() }}</b>
+            @if (mostrarAcuse()) {
+              <span>{{ porcentajeExito() }}%</span>
+            } @else {
+              <span>UTN · RH</span>
+            }
+          </div>
+        </div>
+      </header>
+
+      <div class="to">
+        <small>Para:</small>
+        @if (unicoDestinatario(); as dest) {
+          <strong>{{ dest.nombre_destino || dest.correo_destino }}</strong>
+          <span>{{ dest.correo_destino }}</span>
+          @if (dest.numero_empleado || dest.area_nombre) {
+            <span>
+              {{ dest.numero_empleado ? dest.numero_empleado + ' · ' : '' }}{{ dest.area_nombre ?? 'Sin área' }}
+            </span>
+          }
+        } @else {
+          <strong>{{ modoTexto() }}</strong>
+          <span>{{ it.total_destinatarios }} destinatario{{ it.total_destinatarios === 1 ? '' : 's' }}</span>
+        }
+      </div>
+
+      <div class="facts">
+        <span>Autorizó: <b>{{ it.autorizador?.nombre ?? '—' }}</b></span>
+        <span>Segmentación: <b>{{ modoTexto() }}</b></span>
+        <span>Fecha de envío: <b>{{ fechaEnvioTexto() }}</b></span>
+      </div>
+
+      <div class="cols" [class.one]="esIndividual() || !mostrarAcuse()">
+        <article class="letter">
+          <div class="no">
+            <span>Aviso oficial · {{ it.folio || 'Sin folio' }}</span>
+            <span>{{ fechaEnvioTexto() }}</span>
+          </div>
+          <h2>{{ previewSubject() }}</h2>
+          <div class="letter-body" [innerHTML]="previewBodySafe()"></div>
+
+          @if (it.archivos && it.archivos.length > 0) {
+            <div class="atts">
+              @for (arch of it.archivos; track arch.id) {
+                @if (archivoExpirado(arch)) {
+                  <span
+                    class="chip attach-expired"
+                    title="Imagen eliminada del servidor al concluir su periodo de vigencia"
+                  >
+                    {{ arch.nombre_original }} · Expirada / Eliminada
+                  </span>
+                } @else {
+                  <button
+                    type="button"
+                    class="chip attach-btn"
+                    (click)="descargarArchivo.emit(arch)"
+                  >
+                    {{ arch.nombre_original }}
+                    <small>{{ formatBytes(arch.tamano_bytes) }}</small>
+                  </button>
+                }
+              }
+            </div>
+          }
+        </article>
+
+        @if (!esIndividual() && mostrarAcuse()) {
+          <aside class="acuse" aria-label="Acuse de entrega">
+            <h3>Acuse de entrega · {{ porcentajeExito() }}%</h3>
+            <div class="bar" role="progressbar" [attr.aria-valuenow]="porcentajeExito()" aria-valuemin="0" aria-valuemax="100">
+              <i class="o" [style.width.%]="anchoOk()"></i>
+              <i class="e" [style.width.%]="anchoErr()"></i>
+              <i class="w" [style.width.%]="anchoWait()"></i>
+            </div>
+
+            <div class="cnt">
+              <span>{{ destConteos().total }} total</span>
+              <span class="c-ok">{{ destConteos().enviados }} enviados</span>
+              <span class="c-err">{{ destConteos().fallidos }} fallidos</span>
+              <span class="c-wait">{{ destConteos().pendientes }} pendientes</span>
+            </div>
+
+            <div class="tabs" role="tablist" aria-label="Filtrar destinatarios por estado">
+              @for (f of filtrosDest; track f.id) {
+                <button
+                  type="button"
+                  class="tab"
+                  role="tab"
+                  [attr.aria-selected]="destFiltro() === f.id"
+                  (click)="filtrarDest.emit(f.id)"
+                >
+                  {{ f.label }} ({{ contadorDe(f.id) }})
+                </button>
+              }
+            </div>
+
+            <input
+              type="search"
+              class="q"
+              placeholder="Buscar destinatario, correo o error…"
+              aria-label="Buscar destinatario"
+              [ngModel]="destBuscar()"
+              (ngModelChange)="buscarDest.emit($event)"
+            />
+
+            @if (destError(); as errMsg) {
+              <app-alert-banner variant="error" [message]="errMsg" />
+            }
+
+            @if (destCargando()) {
+              <p class="empty">Cargando destinatarios…</p>
+            } @else if (destinatarios().length === 0) {
+              <p class="empty">Nadie coincide. Cambia el filtro o la búsqueda.</p>
+            } @else {
+              <ul class="list">
+                @for (dest of destinatarios(); track dest.id) {
+                  <li class="li">
+                    <b>{{ dest.nombre_destino || dest.correo_destino }}</b>
+                    <span class="tag t-{{ claseTag(dest.status) }}">{{ dest.status_etiqueta }}</span>
+                    <small>
+                      {{ dest.correo_destino }}
+                      @if (dest.numero_empleado || dest.area_nombre) {
+                        · {{ dest.numero_empleado ? dest.numero_empleado + ' · ' : '' }}{{ dest.area_nombre ?? 'Sin área' }}
+                      }
+                    </small>
+                    <small>{{ dest.fecha_envio ? fechaHoraTexto(dest.fecha_envio) : 'En cola' }}</small>
+                    @if (dest.error_detalle) {
+                      <span class="err">{{ dest.error_detalle }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+
+              @if (destTotalPaginas() > 1) {
+                <div class="pager">
+                  <small>Pág. {{ destPagina() }} / {{ destTotalPaginas() }} · {{ destTotal() }}</small>
+                  <div class="pager-btns">
+                    <button
+                      type="button"
+                      class="close"
+                      [disabled]="destPagina() <= 1 || destCargando()"
+                      (click)="cambiarPaginaDest.emit(destPagina() - 1)"
+                    >
+                      Anterior
+                    </button>
+                    <button
+                      type="button"
+                      class="close"
+                      [disabled]="destPagina() >= destTotalPaginas() || destCargando()"
+                      (click)="cambiarPaginaDest.emit(destPagina() + 1)"
+                    >
+                      Siguiente
+                    </button>
+                  </div>
+                </div>
+              }
+            }
+
+            @if (puedeReintentar()) {
+              <button
+                type="button"
+                class="retry"
+                [disabled]="reintentando()"
+                (click)="reintentar.emit()"
+              >
+                {{ reintentando() ? 'Reintentando…' : 'Reintentar fallidos (' + it.fallidos + ')' }}
+              </button>
+            }
+          </aside>
+        }
+      </div>
+
+      @if (esIndividual()) {
+        @if (unicoDestinatario(); as dest) {
+          <div class="slip">
+            <span class="tag t-{{ claseTag(dest.status) }}">{{ dest.status_etiqueta }}</span>
+            <p>
+              @if (dest.status === 'ENVIADO') {
+                Entregado a {{ dest.correo_destino }} el {{ dest.fecha_envio ? fechaHoraTexto(dest.fecha_envio) : fechaEnvioTexto() }}.
+              } @else if (dest.status === 'FALLIDO') {
+                {{ dest.error_detalle || 'El envío falló para ' + dest.correo_destino }}
+              } @else {
+                En cola; se enviará en el siguiente ciclo.
+              }
+            </p>
+            @if (puedeReintentar()) {
+              <button
+                type="button"
+                class="retry slip-retry"
+                [disabled]="reintentando()"
+                (click)="reintentar.emit()"
+              >
+                {{ reintentando() ? 'Reintentando…' : 'Reintentar fallidos (' + it.fallidos + ')' }}
+              </button>
+            }
+          </div>
+        }
+      }
+
+      <div class="carta-extra">
+        <ng-content />
+      </div>
+    </div>
+  </div>
+}
