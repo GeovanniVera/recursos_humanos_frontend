@@ -11,12 +11,16 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { TourId, TourService } from '../../core/tour/tour.service';
 import { roleLabel } from '../../layout/sidebar/role-label';
 import { playPageFlipSound } from './page-flip-sound';
 
 interface PasoManual {
   readonly texto: string;
   readonly permisos?: readonly string[];
+  readonly ruta?: string;
+  readonly tourId?: TourId;
+  readonly accionTexto?: string;
 }
 
 interface GuiaModuloConfig {
@@ -26,8 +30,16 @@ interface GuiaModuloConfig {
   readonly resumen: string;
   readonly ruta: string;
   readonly etiquetaBoton: string;
+  readonly tourId?: TourId;
   readonly permisosRequeridos: readonly string[];
   readonly pasos: readonly PasoManual[];
+}
+
+export interface PasoVisible {
+  readonly texto: string;
+  readonly ruta?: string;
+  readonly tourId?: TourId;
+  readonly accionTexto?: string;
 }
 
 export interface GuiaModuloVisible {
@@ -37,7 +49,8 @@ export interface GuiaModuloVisible {
   readonly resumen: string;
   readonly ruta: string;
   readonly etiquetaBoton: string;
-  readonly pasos: readonly string[];
+  readonly tourId?: TourId;
+  readonly pasos: readonly PasoVisible[];
   readonly pageNum: number;
   readonly modIndex: number;
 }
@@ -62,41 +75,103 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     id: 'dashboard',
     marcaCorta: 'Panel',
     titulo: 'Panel general',
-    resumen: 'Consulta indicadores de plantilla, distribución por área y estado de expedientes.',
+    resumen: 'Panorama en tiempo real de la plantilla, expedientes y movimientos del personal.',
     ruta: '/',
     etiquetaBoton: 'Panel general',
+    tourId: 'dashboard',
     permisosRequeridos: ['dashboard.ver'],
     pasos: [
-      { texto: 'Revisa los indicadores principales de personal activo y completitud.' },
-      { texto: 'Cambia entre las pestañas analíticas para explorar métricas por área o puesto.' },
-      { texto: 'Usa "Actualizar" en la esquina superior derecha para refrescar las cifras.' },
+      { texto: 'Consulta arriba los contadores de activos, licencias y bajas del padrón.' },
+      { texto: 'Cambia entre Plantilla, Semáforo, Movimientos y Comunicación para ver gráficas.' },
+      { texto: 'Presiona "Actualizar" si acabas de hacer cambios y quieres refrescar las cifras.' },
     ],
   },
   {
-    id: 'empleados',
-    marcaCorta: 'Empleados',
-    titulo: 'Padrón de empleados',
-    resumen: 'Consulta el listado del personal, su estatus laboral y su expediente.',
+    id: 'empleados-buscar',
+    marcaCorta: 'Listado',
+    titulo: 'Empleados · Búsqueda y filtros',
+    resumen: 'Cómo localizar rápido a cualquier trabajador y filtrar el padrón por estatus.',
     ruta: '/empleados',
     etiquetaBoton: 'Empleados',
+    tourId: 'empleados',
     permisosRequeridos: ['empleados.ver'],
     pasos: [
-      { texto: 'Usa el buscador o las pestañas de estatus para localizar a un trabajador.' },
       {
-        texto: 'Haz clic en "Nuevo empleado" para registrar un alta en el padrón.',
-        permisos: ['empleados.crear'],
+        texto: 'Escribe nombre, correo o número en el buscador para consultar todo el padrón.',
+        ruta: '/empleados',
+        tourId: 'empleados',
+        accionTexto: 'Ver tour',
+      },
+      { texto: 'Usa las pestañas Activos, Bajas definitivas, Licencias o Todos según lo que busques.' },
+      { texto: 'Ajusta filas por página y densidad en el pie de la tabla para mayor comodidad.' },
+    ],
+  },
+  {
+    id: 'empleados-alta',
+    marcaCorta: 'Alta',
+    titulo: 'Empleados · Registrar alta',
+    resumen: 'Cómo dar de alta a un nuevo trabajador capturando su expediente inicial.',
+    ruta: '/empleados',
+    etiquetaBoton: 'Empleados',
+    permisosRequeridos: ['empleados.crear'],
+    pasos: [
+      { texto: 'Haz clic en "Nuevo empleado" en la esquina superior derecha del padrón.' },
+      { texto: 'Hoja 1 (Identidad): captura nombre, CURP, RFC, correo institucional y nacimiento.' },
+      { texto: 'Hoja 2 (Laboral): asigna área, puesto (define categoría CCT), jornada y fecha de ingreso.' },
+      { texto: 'Hojas 3 y 4: agrega formación académica y empleos externos si aplica, luego guarda.' },
+    ],
+  },
+  {
+    id: 'empleados-ficha',
+    marcaCorta: 'Ficha',
+    titulo: 'Empleados · Ficha y bajas',
+    resumen: 'Cómo consultar el expediente de un trabajador y gestionar su ciclo de vida.',
+    ruta: '/empleados',
+    etiquetaBoton: 'Empleados',
+    permisosRequeridos: ['empleados.ver_ficha', 'empleados.ver'],
+    pasos: [
+      { texto: 'Haz clic sobre cualquier fila del listado para abrir su ficha lateral.' },
+      { texto: 'Revisa las 4 pestañas: Datos generales, Laboral, Formación y Documentos.' },
+      {
+        texto: 'Abre "Historial de adscripciones" para ver cambios previos de área o puesto.',
+        permisos: ['empleados.ver_historial_adscripciones'],
       },
       {
-        texto: 'Abre la ficha para consultar sus datos, documentos y adscripciones.',
-        permisos: ['empleados.ver_ficha', 'empleados.ver'],
+        texto: 'Usa "Dar de baja" o "Reactivar / Reingresar" cuando cambie el estatus del trabajador.',
+        permisos: ['empleados.dar_baja', 'empleados.reactivar'],
       },
+    ],
+  },
+  {
+    id: 'empleados-editar',
+    marcaCorta: 'Edición',
+    titulo: 'Empleados · Editar y corregir',
+    resumen: 'Cómo actualizar datos de contacto, adscripción, formación o rectificar registros.',
+    ruta: '/empleados',
+    etiquetaBoton: 'Empleados',
+    permisosRequeridos: [
+      'empleados.editar',
+      'empleados.cambiar_adscripcion',
+      'empleados.rectificar_identidad',
+      'empleados.corregir_numero',
+      'empleados.gestionar_formacion',
+    ],
+    pasos: [
       {
-        texto: 'Usa la acción de edición para actualizar datos, documentos o adscripción.',
+        texto: 'Dentro de la ficha del trabajador, presiona el botón "Editar" para abrir sus hojas.',
         permisos: ['empleados.editar'],
       },
       {
-        texto: 'Desde la ficha puedes gestionar bajas o reactivaciones cuando corresponda.',
-        permisos: ['empleados.dar_baja', 'empleados.reactivar'],
+        texto: 'Actualiza correo, teléfono, domicilio o marca documentos entregados del expediente.',
+        permisos: ['empleados.editar'],
+      },
+      {
+        texto: 'Usa cambio de adscripción para mover de área/puesto conservando el historial.',
+        permisos: ['empleados.cambiar_adscripcion'],
+      },
+      {
+        texto: 'Rectifica nombre, CURP, RFC o número de empleado si hubo un error de captura.',
+        permisos: ['empleados.rectificar_identidad', 'empleados.corregir_numero'],
       },
     ],
   },
@@ -104,90 +179,128 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     id: 'semaforo',
     marcaCorta: 'Semáforo',
     titulo: 'Semáforo de documentos',
-    resumen: 'Monitorea la completitud de expedientes y detecta documentos faltantes.',
+    resumen: 'Cómo detectar expedientes incompletos y enviar recordatorios automáticos.',
     ruta: '/semaforo-documentos',
     etiquetaBoton: 'Semáforo',
     permisosRequeridos: ['empleados.ver_semaforo'],
     pasos: [
-      { texto: 'Filtra por nivel de completitud o busca por nombre o número de empleado.' },
+      { texto: 'Filtra por Rojo (incompleto), Amarillo (casi completo) o Verde (completo).' },
       {
-        texto: 'Abre la ficha del trabajador para completar los documentos pendientes.',
+        texto: 'Abre la ficha del trabajador para marcar los documentos que ya entregó.',
         permisos: ['empleados.editar'],
       },
       {
-        texto: 'Envía recordatorios por correo al personal con expediente incompleto.',
+        texto: 'Presiona "Enviar recordatorio" para notificar por correo qué documentos le faltan.',
         permisos: ['empleados.enviar_recordatorios'],
       },
       {
-        texto: 'Ajusta la frecuencia automática de avisos en la configuración de recordatorios.',
+        texto: 'Configura los días y frecuencia de envío automático en "Configurar recordatorios".',
         permisos: ['empleados.configurar_recordatorios'],
       },
     ],
   },
   {
-    id: 'comunicados',
-    marcaCorta: 'Comunicados',
-    titulo: 'Comunicados y mensajería',
-    resumen: 'Redacta, revisa, autoriza y da seguimiento a los comunicados institucionales.',
+    id: 'comunicados-redactar',
+    marcaCorta: 'Redactar',
+    titulo: 'Comunicados · Redactar y probar',
+    resumen: 'Cómo armar un correo masivo segmentado con adjuntos y vista previa.',
     ruta: '/mensajeria',
-    etiquetaBoton: 'Comunicados',
-    permisosRequeridos: [
-      'comunicados.crear',
-      'comunicados.ver',
-      'comunicados.autorizar',
-      'comunicados.enviar',
-    ],
+    etiquetaBoton: 'Correos masivos',
+    permisosRequeridos: ['comunicados.crear'],
     pasos: [
+      { texto: 'Paso 1: escribe asunto y cuerpo; puedes insertar variables como nombre o área.' },
       {
-        texto: 'Redacta un comunicado nuevo, segmenta destinatarios y guárdalo como borrador.',
-        permisos: ['comunicados.crear'],
+        texto: 'Paso 2: adjunta PDF o imágenes (respeta el límite de peso mostrado en pantalla).',
+        permisos: ['comunicados.adjuntar'],
       },
+      { texto: 'Paso 3: elige destinatarios (todos, por área, departamento o tipo de personal).' },
       {
-        texto: 'Envía una vista previa de prueba a tu correo antes de enviarlo al personal.',
+        texto: 'Envía una prueba a tu correo para validar diseño antes de pedir autorización.',
         permisos: ['comunicados.enviar_prueba'],
       },
+    ],
+  },
+  {
+    id: 'comunicados-borradores',
+    marcaCorta: 'Borradores',
+    titulo: 'Comunicados · Borradores',
+    resumen: 'Cómo guardar mensajes en progreso y retomarlos antes de enviarlos.',
+    ruta: '/mensajeria/borradores',
+    etiquetaBoton: 'Borradores',
+    permisosRequeridos: ['comunicados.crear', 'comunicados.ver'],
+    pasos: [
+      { texto: 'Al redactar un comunicado, usa "Guardar borrador" para no perder tu avance.' },
+      { texto: 'Entra a Borradores, selecciona el mensaje y presiona "Continuar editando".' },
+      { texto: 'Elimina los borradores que ya no necesites para mantener limpia la bandeja.' },
+    ],
+  },
+  {
+    id: 'comunicados-autorizar',
+    marcaCorta: 'Autorizar',
+    titulo: 'Comunicados · Autorizaciones',
+    resumen: 'Cómo revisar, aprobar o rechazar comunicados pendientes antes de su envío.',
+    ruta: '/mensajeria/autorizaciones',
+    etiquetaBoton: 'Autorizaciones',
+    permisosRequeridos: ['comunicados.autorizar', 'comunicados.enviar'],
+    pasos: [
+      { texto: 'Haz clic en un comunicado pendiente para abrir su vista previa y destinatarios.' },
       {
-        texto: 'Revisa y aprueba o rechaza comunicados pendientes en Autorizaciones.',
+        texto: 'Presiona "Aprobar y enviar" para disparar el envío, o "Rechazar" indicando el motivo.',
         permisos: ['comunicados.autorizar'],
       },
       {
-        texto: 'Realiza el envío definitivo del comunicado a los destinatarios seleccionados.',
+        texto: 'Si ya está autorizado, ejecuta el envío definitivo al padrón seleccionado.',
         permisos: ['comunicados.enviar'],
       },
+    ],
+  },
+  {
+    id: 'comunicados-historial',
+    marcaCorta: 'Historial',
+    titulo: 'Comunicados · Historial',
+    resumen: 'Cómo verificar qué correos se entregaron correctamente y reintentar fallidos.',
+    ruta: '/mensajeria/historial',
+    etiquetaBoton: 'Historial',
+    permisosRequeridos: ['comunicados.ver'],
+    pasos: [
+      { texto: 'Consulta la lista de comunicados enviados con su fecha y conteo de destinatarios.' },
+      { texto: 'Abre el detalle de un envío para ver el estatus individual de cada correo.' },
       {
-        texto: 'Consulta el estado de entrega en "Historial de envíos".',
-        permisos: ['comunicados.ver'],
+        texto: 'Si hubo fallos temporales, usa "Reintentar fallidos" para volver a encolarlos.',
+        permisos: ['comunicados.autorizar'],
       },
     ],
   },
   {
     id: 'justificaciones',
     marcaCorta: 'Justificaciones',
-    titulo: 'Justificaciones de incidencias',
-    resumen: 'Consulta y da seguimiento a las solicitudes de justificación del personal.',
+    titulo: 'Operación · Justificaciones',
+    resumen: 'Cómo validar formatos QR y resolver solicitudes de incidencia del personal.',
     ruta: '/operacion/justificaciones',
     etiquetaBoton: 'Justificaciones',
     permisosRequeridos: ['justificaciones.ver'],
     pasos: [
-      { texto: 'Filtra las solicitudes por estado, fecha o trabajador y verifica el formato QR.' },
+      { texto: 'Filtra por estatus (pendiente, aprobada, rechazada) o busca por empleado/folio.' },
+      { texto: 'Revisa incidencia, motivo, fecha y descarga el PDF para cotejar el formato físico.' },
       {
-        texto: 'Confirma la entrega física y aprueba o rechaza cada solicitud pendiente.',
+        texto: 'Confirma entrega física y presiona "Aprobar" o "Rechazar" con observaciones.',
         permisos: ['justificaciones.resolver'],
       },
     ],
   },
   {
     id: 'dias-economicos',
-    marcaCorta: 'Días',
-    titulo: 'Días económicos',
-    resumen: 'Supervisa saldos y solicitudes de días económicos o con goce de sueldo.',
+    marcaCorta: 'Días Econ.',
+    titulo: 'Operación · Días Económicos',
+    resumen: 'Cómo revisar saldos y resolver solicitudes de días económicos o con goce.',
     ruta: '/operacion/dias-economicos',
     etiquetaBoton: 'Días Económicos',
     permisosRequeridos: ['dias_economicos.ver'],
     pasos: [
-      { texto: 'Revisa las solicitudes registradas junto con el saldo disponible del trabajador.' },
+      { texto: 'Consulta cada solicitud junto al saldo anual y mensual disponible del empleado.' },
+      { texto: 'Verifica fechas solicitadas y si el empleado cumple con la antigüedad requerida.' },
       {
-        texto: 'Aprueba, rechaza o cancela solicitudes conforme a la normativa vigente.',
+        texto: 'Aprueba, rechaza o cancela la solicitud dejando observaciones claras para el empleado.',
         permisos: ['dias_economicos.resolver'],
       },
     ],
@@ -195,31 +308,51 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
   {
     id: 'catalogos',
     marcaCorta: 'Catálogos',
-    titulo: 'Catálogos',
-    resumen: 'Consulta y mantén las áreas, puestos y categorías CCT del sistema.',
+    titulo: 'Sistema · Catálogos',
+    resumen: 'Cómo administrar puestos, áreas y categorías CCT sin afectar expedientes activos.',
     ruta: '/admin/catalogos',
     etiquetaBoton: 'Catálogos',
     permisosRequeridos: ['catalogos.ver'],
     pasos: [
-      { texto: 'Navega entre las pestañas de Puestos, Áreas y Categorías CCT.' },
+      { texto: 'Cambia entre las pestañas Puestos, Áreas y Categorías CCT.' },
       {
-        texto: 'Crea, edita o actualiza el estado de registros directamente desde el catálogo.',
+        texto: 'Edita categoría o áreas de un puesto en línea (no aplica si tiene activos incompatibles).',
         permisos: ['catalogos.gestionar', 'catalogos.administrar'],
+      },
+      {
+        texto: 'Revisa los avisos de diagnóstico arriba para corregir puestos sin área o sin uso.',
+        permisos: ['catalogos.diagnosticar'],
       },
     ],
   },
   {
-    id: 'reglas',
-    marcaCorta: 'Reglas',
-    titulo: 'Reglas RIT y parámetros de días',
-    resumen: 'Consulta y configura los límites normativos para justificaciones y días económicos.',
+    id: 'reglas-rit',
+    marcaCorta: 'Reglas RIT',
+    titulo: 'Sistema · Reglas RIT',
+    resumen: 'Cómo consultar y ajustar los límites por motivo para justificaciones.',
     ruta: '/admin/reglas-rit',
     etiquetaBoton: 'Reglas RIT',
     permisosRequeridos: ['reglas.ver'],
     pasos: [
-      { texto: 'Revisa los límites por periodo y categoría laboral en Reglas RIT y Parámetros Días.' },
+      { texto: 'Revisa los topes por categoría (Docente / Administrativo), motivo y periodo.' },
       {
-        texto: 'Edita los topes o vigencias normativas cuando exista una actualización.',
+        texto: 'Edita la regla correspondiente para ajustar límites, cita legal o vigencia.',
+        permisos: ['reglas.gestionar'],
+      },
+    ],
+  },
+  {
+    id: 'reglas-dias',
+    marcaCorta: 'Parám. Días',
+    titulo: 'Sistema · Parámetros Días',
+    resumen: 'Cómo configurar topes anuales, mensuales y ventanas de fechas para días económicos.',
+    ruta: '/admin/reglas-dias-economicos',
+    etiquetaBoton: 'Parámetros Días',
+    permisosRequeridos: ['reglas.ver'],
+    pasos: [
+      { texto: 'Revisa los parámetros separados para Personal Docente y Personal Administrativo.' },
+      {
+        texto: 'Ajusta tope anual, tope mensual, consecutivos, antigüedad mínima y ventana de días.',
         permisos: ['reglas.gestionar'],
       },
     ],
@@ -227,35 +360,35 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
   {
     id: 'bitacora',
     marcaCorta: 'Bitácora',
-    titulo: 'Bitácora del sistema',
-    resumen: 'Audita los eventos y movimientos relevantes registrados en el backoffice.',
+    titulo: 'Sistema · Bitácora',
+    resumen: 'Cómo auditar quién realizó cada cambio y qué valores fueron modificados.',
     ruta: '/bitacora',
     etiquetaBoton: 'Bitácora',
     permisosRequeridos: ['bitacora.consultar'],
     pasos: [
-      { texto: 'Filtra por fecha, usuario o tipo de evento para rastrear cambios.' },
-      { texto: 'Abre el detalle de cada registro para inspeccionar la carga de auditoría.' },
+      { texto: 'Filtra por rango de fechas, usuario actor o tipo de evento registrado.' },
+      { texto: 'Haz clic en cualquier fila para abrir el detalle con los valores antes y después.' },
     ],
   },
   {
     id: 'usuarios',
     marcaCorta: 'Usuarios',
-    titulo: 'Usuarios y roles',
-    resumen: 'Administra cuentas de acceso al backoffice y sus permisos por rol.',
+    titulo: 'Sistema · Usuarios y roles',
+    resumen: 'Cómo otorgar acceso al backoffice y configurar qué permisos tiene cada rol.',
     ruta: '/admin/usuarios',
     etiquetaBoton: 'Usuarios y roles',
     permisosRequeridos: ['usuarios.ver', 'roles.gestionar'],
     pasos: [
       {
-        texto: 'Da de alta nuevos usuarios vinculándolos a un empleado activo y un rol.',
+        texto: 'Crea un usuario vinculándolo a un empleado activo y asignándole su rol.',
         permisos: ['usuarios.crear'],
       },
       {
-        texto: 'Actualiza el rol o activa/desactiva cuentas existentes.',
+        texto: 'Cambia el rol o activa/desactiva una cuenta cuando alguien cambie de funciones.',
         permisos: ['usuarios.editar', 'usuarios.cambiar_estado'],
       },
       {
-        texto: 'Configura la matriz de permisos asociada a cada rol del sistema.',
+        texto: 'Edita los permisos de cada rol en la pestaña Roles para controlar qué ve cada perfil.',
         permisos: ['roles.gestionar'],
       },
     ],
@@ -274,6 +407,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
 export class BienvenidaPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly tour = inject(TourService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly stageEl = viewChild<ElementRef<HTMLElement>>('stageEl');
@@ -281,6 +415,7 @@ export class BienvenidaPage {
   readonly rings = Array.from({ length: 16 }, (_, i) => i);
   readonly currentLeaf = signal(0);
   readonly bookScale = signal(1);
+  readonly indexDrawerOpen = signal(false);
 
   private flipTimer: ReturnType<typeof setInterval> | null = null;
   private resizeObserver: ResizeObserver | null = null;
@@ -306,9 +441,15 @@ export class BienvenidaPage {
       resumen: modulo.resumen,
       ruta: modulo.ruta,
       etiquetaBoton: modulo.etiquetaBoton,
+      tourId: modulo.tourId,
       pasos: modulo.pasos
         .filter((paso) => !paso.permisos || paso.permisos.some((clave) => permisos.has(clave)))
-        .map((paso) => paso.texto),
+        .map((paso) => ({
+          texto: paso.texto,
+          ruta: paso.ruta,
+          tourId: paso.tourId,
+          accionTexto: paso.accionTexto,
+        })),
       pageNum: index + 3,
       modIndex: index,
     }));
@@ -404,6 +545,10 @@ export class BienvenidaPage {
     }
   }
 
+  toggleIndexDrawer(): void {
+    this.indexDrawerOpen.update((open) => !open);
+  }
+
   onLeafClick(leafIndex: number): void {
     const flipped = leafIndex < this.currentLeaf();
     this.turn(flipped ? -1 : 1);
@@ -431,6 +576,22 @@ export class BienvenidaPage {
     void this.router.navigateByUrl(ruta);
   }
 
+  iniciarTourModulo(ruta: string, tourId: TourId, event: Event): void {
+    event.stopPropagation();
+    this.tour.navegarEIniciar(ruta, tourId);
+  }
+
+  ejecutarAccionPaso(paso: PasoVisible, event: Event): void {
+    event.stopPropagation();
+    if (paso.ruta && paso.tourId) {
+      this.tour.navegarEIniciar(paso.ruta, paso.tourId);
+      return;
+    }
+    if (paso.ruta) {
+      void this.router.navigateByUrl(paso.ruta);
+    }
+  }
+
   zIndexOf(leafIndex: number): number {
     const cur = this.currentLeaf();
     return leafIndex < cur ? leafIndex : this.totalHojas() - leafIndex;
@@ -448,6 +609,13 @@ export class BienvenidaPage {
         target.tagName === 'TEXTAREA' ||
         target.isContentEditable)
     ) {
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'i') {
+      if (this.guiasVisibles().length > 0) {
+        event.preventDefault();
+        this.toggleIndexDrawer();
+      }
       return;
     }
     if (event.key === 'ArrowRight') {

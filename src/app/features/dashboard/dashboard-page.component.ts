@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ChartData, ChartOptions } from 'chart.js';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { TourService } from '../../core/tour/tour.service';
 import {
   AnaliticaDashboard,
   ConteoEtiqueta,
@@ -19,6 +20,7 @@ import {
   leerTokenColor,
   paletaGrafica,
 } from '../../shared/ui/chart/chart.component';
+import { TourButton } from '../../shared/ui/tour-button/tour-button.component';
 
 /**
  * Own copy of the screen. Each failure below is a different situation for the
@@ -65,7 +67,7 @@ const SIN_DATO = '—';
  */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [AlertBanner, Button, ChartComponent],
+  imports: [AlertBanner, Button, ChartComponent, TourButton],
   templateUrl: './dashboard-page.component.html',
   styleUrl: './dashboard-page.component.scss',
 })
@@ -189,8 +191,31 @@ export class DashboardPage {
     this.toPieData(this.analitica()?.comunicacion.por_estatus ?? []),
   );
 
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly tour = inject(TourService);
+  private tourPendiente = this.route?.snapshot.queryParamMap.get('tour') ?? null;
+
   constructor() {
     this.cargar();
+
+    effect(() => {
+      if (this.analitica() !== null && this.tourPendiente === 'dashboard') {
+        this.tourPendiente = null;
+        if (this.route) {
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { tour: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        }
+        setTimeout(() => this.tour.iniciar('dashboard'), 80);
+      }
+    });
+  }
+
+  iniciarTour(): void {
+    this.tour.iniciar('dashboard');
   }
 
   /** Loads (or reloads) the three counters. Also the retry of the alert. */

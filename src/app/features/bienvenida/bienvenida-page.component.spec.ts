@@ -34,20 +34,34 @@ describe('BienvenidaPage', () => {
     const host = fixture.nativeElement as HTMLElement;
     const text = host.textContent ?? '';
     expect(text).toContain('Bienvenido, Laura Gómez');
-    expect(text).toContain('Comunicados y mensajería');
-    expect(text).toContain('Redacta un comunicado nuevo');
-    expect(text).toContain('Historial de envíos');
+    expect(text).toContain('Comunicados · Redactar y probar');
+    expect(text).toContain('Comunicados · Borradores');
+    expect(text).toContain('Comunicados · Historial');
+    expect(text).toContain('Paso 1: escribe asunto y cuerpo');
+    expect(text).toContain('Ir a Historial');
 
     // No debe mostrar pasos de autorización ni otros módulos no permitidos.
-    expect(text).not.toContain('Revisa y aprueba o rechaza comunicados');
-    expect(text).not.toContain('Padrón de empleados');
+    expect(text).not.toContain('Comunicados · Autorizaciones');
+    expect(text).not.toContain('Empleados · Búsqueda y filtros');
     expect(text).not.toContain('Panel general');
 
-    // Los separadores inferiores solo muestran los módulos visibles.
-    const marks = Array.from(host.querySelectorAll('.marks button')).map((b) =>
+    // El índice rápido desplegable a la derecha solo muestra los módulos visibles.
+    expect(host.querySelector('#manual-index-drawer')).toBeNull();
+    host.querySelector<HTMLButtonElement>('.index-toggle')?.click();
+    fixture.detectChanges();
+
+    const items = Array.from(host.querySelectorAll('.drawer-item .drawer-title')).map((b) =>
       b.textContent?.trim(),
     );
-    expect(marks).toEqual(['Comunicados']);
+    expect(items).toEqual([
+      'Comunicados · Redactar y probar',
+      'Comunicados · Borradores',
+      'Comunicados · Historial',
+    ]);
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'i', ctrlKey: true }));
+    fixture.detectChanges();
+    expect(host.querySelector('#manual-index-drawer')).toBeNull();
   });
 
   it('permite navegar al módulo desde el botón de acción de la página sin voltear la hoja', () => {

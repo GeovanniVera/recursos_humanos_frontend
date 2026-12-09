@@ -55,7 +55,10 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles/styles.scss"]
+            "styles": [
+              "node_modules/driver.js/dist/driver.css",
+              "src/styles/styles.scss"
+            ]
           },
           "configurations": {
             "production": {

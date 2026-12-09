@@ -1,0 +1,41 @@
+.utn-driver-popover {
+  background: var(--bg-card);
+  color: var(--color-text-primary);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  font-family: inherit;
+}
+
+.utn-driver-popover .driver-popover-title {
+  color: var(--color-text-heading);
+  font: var(--text-section);
+}
+
+.utn-driver-popover .driver-popover-description {
+  color: var(--color-text-secondary);
+  font: var(--text-body);
+}
+
+.utn-driver-popover .driver-popover-progress-text {
+  color: var(--color-text-overline);
+  font: var(--text-label);
+}
+
+.utn-driver-popover .driver-popover-close-btn {
+  color: var(--color-text-secondary);
+}
+
+.utn-driver-popover .driver-popover-footer button {
+  background: var(--bg-subtle);
+  color: var(--color-text-primary);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  text-shadow: none;
+}
+
+.utn-driver-popover .driver-popover-footer .driver-popover-next-btn {
+  background: var(--color-action-primary);
+  color: var(--color-action-on-primary);
+  border-color: var(--color-action-primary);
+}

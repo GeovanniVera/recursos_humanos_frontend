@@ -12,6 +12,18 @@
       <span>{{ guiasVisibles().length }} módulos</span>
       <span>·</span>
       <span>{{ totalPermisos() }} permisos</span>
+      @if (guiasVisibles().length > 0) {
+        <button
+          type="button"
+          class="index-toggle mono"
+          title="Abrir o cerrar índice (Ctrl+I)"
+          [attr.aria-expanded]="indexDrawerOpen()"
+          aria-controls="manual-index-drawer"
+          (click)="toggleIndexDrawer()"
+        >
+          {{ indexDrawerOpen() ? 'Cerrar índice ✕' : 'Índice rápido (Ctrl+I) ☰' }}
+        </button>
+      }
     </div>
   </header>
 
@@ -75,17 +87,39 @@
                       <h2>{{ mod.titulo }}</h2>
                       <p>{{ mod.resumen }}</p>
                       <ol class="steps">
-                        @for (paso of mod.pasos; track paso) {
-                          <li>{{ paso }}</li>
+                        @for (paso of mod.pasos; track paso.texto) {
+                          <li>
+                            <span>{{ paso.texto }}</span>
+                            @if (paso.ruta) {
+                              <button
+                                type="button"
+                                class="step-link"
+                                (click)="ejecutarAccionPaso(paso, $event)"
+                              >
+                                {{ paso.accionTexto ?? 'Abrir' }} →
+                              </button>
+                            }
+                          </li>
                         }
                       </ol>
-                      <button
-                        type="button"
-                        class="go"
-                        (click)="navegarModulo(mod.ruta, $event)"
-                      >
-                        Ir a {{ mod.etiquetaBoton }} →
-                      </button>
+                      <div class="page-actions">
+                        <button
+                          type="button"
+                          class="go"
+                          (click)="navegarModulo(mod.ruta, $event)"
+                        >
+                          Ir a {{ mod.etiquetaBoton }} →
+                        </button>
+                        @if (mod.tourId; as tourId) {
+                          <button
+                            type="button"
+                            class="go go-tour"
+                            (click)="iniciarTourModulo(mod.ruta, tourId, $event)"
+                          >
+                            Ver tour guiado →
+                          </button>
+                        }
+                      </div>
                       <span class="num">{{ hoja.front.pageNum }}</span>
                     </section>
                   }
@@ -141,17 +175,39 @@
                       <h2>{{ mod.titulo }}</h2>
                       <p>{{ mod.resumen }}</p>
                       <ol class="steps">
-                        @for (paso of mod.pasos; track paso) {
-                          <li>{{ paso }}</li>
+                        @for (paso of mod.pasos; track paso.texto) {
+                          <li>
+                            <span>{{ paso.texto }}</span>
+                            @if (paso.ruta) {
+                              <button
+                                type="button"
+                                class="step-link"
+                                (click)="ejecutarAccionPaso(paso, $event)"
+                              >
+                                {{ paso.accionTexto ?? 'Abrir' }} →
+                              </button>
+                            }
+                          </li>
                         }
                       </ol>
-                      <button
-                        type="button"
-                        class="go"
-                        (click)="navegarModulo(mod.ruta, $event)"
-                      >
-                        Ir a {{ mod.etiquetaBoton }} →
-                      </button>
+                      <div class="page-actions">
+                        <button
+                          type="button"
+                          class="go"
+                          (click)="navegarModulo(mod.ruta, $event)"
+                        >
+                          Ir a {{ mod.etiquetaBoton }} →
+                        </button>
+                        @if (mod.tourId; as tourId) {
+                          <button
+                            type="button"
+                            class="go go-tour"
+                            (click)="iniciarTourModulo(mod.ruta, tourId, $event)"
+                          >
+                            Ver tour guiado →
+                          </button>
+                        }
+                      </div>
                       <span class="num">{{ hoja.back.pageNum }}</span>
                     </section>
                   }
@@ -186,6 +242,28 @@
         </div>
       </div>
     </div>
+
+    @if (indexDrawerOpen() && guiasVisibles().length > 0) {
+      <aside id="manual-index-drawer" class="index-drawer" aria-label="Índice rápido de módulos">
+        <div class="drawer-head">
+          <span class="mono gold">Índice rápido</span>
+          <span class="mono">{{ guiasVisibles().length }} págs.</span>
+        </div>
+        <div class="drawer-list">
+          @for (mod of guiasVisibles(); track mod.id) {
+            <button
+              type="button"
+              class="drawer-item"
+              [class.on]="isMarkActive(mod.pageNum)"
+              (click)="goToPage(mod.pageNum, $event)"
+            >
+              <span class="drawer-title">{{ mod.titulo }}</span>
+              <span class="drawer-pg mono">{{ mod.pageNum }}</span>
+            </button>
+          }
+        </div>
+      </aside>
+    }
   </div>
 
   <footer class="manual-foot">
@@ -208,17 +286,5 @@
     >
       ›
     </button>
-
-    <div class="marks" aria-label="Separadores de módulos">
-      @for (mod of guiasVisibles(); track mod.id) {
-        <button
-          type="button"
-          [class.on]="isMarkActive(mod.pageNum)"
-          (click)="goToPage(mod.pageNum)"
-        >
-          {{ mod.marcaCorta }}
-        </button>
-      }
-    </div>
   </footer>
 </section>

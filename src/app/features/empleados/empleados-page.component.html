@@ -19,11 +19,27 @@
       from the same tokens the primary button uses.
     -->
     <div class="head-actions">
-      @if (puedeCrear()) {
-        <button type="button" class="new-employee" (click)="abrirAlta()">Nuevo empleado</button>
+      @if (!cargandoInicial()) {
+        <app-tour-button (tourClick)="iniciarTour()" />
       }
 
-      <app-button variant="secondary" [disabled]="controlesDeshabilitados()" (click)="solicitar()">
+      @if (puedeCrear()) {
+        <button
+          type="button"
+          class="new-employee"
+          data-tour="empleados-alta"
+          (click)="abrirAlta()"
+        >
+          Nuevo empleado
+        </button>
+      }
+
+      <app-button
+        variant="secondary"
+        data-tour="empleados-refresh"
+        [disabled]="controlesDeshabilitados()"
+        (click)="solicitar()"
+      >
         Actualizar
       </app-button>
     </div>
@@ -43,6 +59,7 @@
       type="search"
       name="buscar"
       autocomplete="off"
+      data-tour="empleados-buscar"
       placeholder="Escribe para buscar en el padrón"
       [attr.value]="buscar()"
       [attr.aria-invalid]="errorBusqueda() !== null ? 'true' : null"
@@ -130,7 +147,12 @@
       the total of the filter, not one figure per status, and a number taken from
       another filter would be a lie.
     -->
-    <div class="tabs" role="group" aria-label="Filtrar el listado por estado">
+    <div
+      class="tabs"
+      role="group"
+      aria-label="Filtrar el listado por estado"
+      data-tour="empleados-tabs"
+    >
       @for (filtro of filtrosEstado; track filtro.id) {
         <button
           type="button"
@@ -178,6 +200,7 @@
       -->
       <app-data-table
         variant="ledger"
+        data-tour="empleados-tabla"
         [density]="densidad()"
         mobileMode="cards"
         [columns]="columnas()"

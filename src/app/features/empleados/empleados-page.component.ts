@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { Subject, debounceTime } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { TourService } from '../../core/tour/tour.service';
 import { EmpleadoRegistrado } from '../../core/empleados/alta.models';
 import { EmpleadosBufferStore } from '../../core/empleados/empleados-buffer.store';
 import { FichaEmpleado } from '../../core/empleados/ficha.models';
@@ -22,6 +23,7 @@ import { Pagination } from '../../shared/ui/pagination/pagination.component';
 import { RowFlag, RowFlagTone } from '../../shared/ui/row-flag/row-flag.component';
 import { RowLink } from '../../shared/ui/row-link/row-link.component';
 import { ToastService } from '../../shared/ui/toast/toast.service';
+import { TourButton } from '../../shared/ui/tour-button/tour-button.component';
 import { AltaDrawer } from './alta-drawer/alta-drawer.component';
 import { EditarDrawer } from './editar-drawer/editar-drawer.component';
 import { FichaDrawer } from './ficha-drawer/ficha-drawer.component';
@@ -136,6 +138,7 @@ interface FiltroEstado {
     Pagination,
     RowFlag,
     RowLink,
+    TourButton,
   ],
   templateUrl: './empleados-page.component.html',
   styleUrl: './empleados-page.component.scss',
@@ -163,9 +166,15 @@ export class EmpleadosPage {
     this.edicionAbierta.set(true);
   }
 
+  iniciarTour(): void {
+    this.tour.iniciar('empleados');
+  }
+
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly tour = inject(TourService);
   private readonly destroyRef = inject(DestroyRef);
+  private tourPendiente = this.route.snapshot.queryParamMap.get('tour');
 
   /** Term of the search field, as typed. */
   readonly buscar = signal('');
@@ -524,6 +533,19 @@ export class EmpleadosPage {
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => this.alCambiarUrl(params));
+
+    effect(() => {
+      if (!this.cargandoInicial() && this.tourPendiente === 'empleados') {
+        this.tourPendiente = null;
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { tour: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        setTimeout(() => this.tour.iniciar('empleados'), 80);
+      }
+    });
 
     // A page change that came from the buffer (cache hit or a new block) has to
     // reach the URL. The guard keeps the query subscription from echoing it.
