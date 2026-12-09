@@ -12,6 +12,7 @@ import {
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { roleLabel } from '../../layout/sidebar/role-label';
+import { playPageFlipSound } from './page-flip-sound';
 
 interface PasoManual {
   readonly texto: string;
@@ -395,7 +396,12 @@ export class BienvenidaPage {
 
   turn(delta: number): void {
     const n = this.totalHojas();
-    this.currentLeaf.update((cur) => Math.max(0, Math.min(n, cur + delta)));
+    const prev = this.currentLeaf();
+    const next = Math.max(0, Math.min(n, prev + delta));
+    if (next !== prev) {
+      this.currentLeaf.set(next);
+      playPageFlipSound(delta > 0);
+    }
   }
 
   onLeafClick(leafIndex: number): void {
