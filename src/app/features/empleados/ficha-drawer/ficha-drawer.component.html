@@ -27,6 +27,10 @@
       <p class="bar-name">{{ nombre() }}</p>
 
       <div class="bar-actions">
+        @if (!loading() && ficha() !== null) {
+          <app-tour-button label="Guía de la ficha" (tourClick)="iniciarTour()" />
+        }
+
         <!--
           The pencil is offered only when the workflow says the file can be
           edited and there is a record to edit: a button that can only fail is
@@ -69,7 +73,13 @@
         panel: the sheet is a single element whose content changes, so the ids of
         the tabs stay stable and the panel is labelled by whichever is selected.
       -->
-      <div class="tabs" role="tablist" aria-label="Secciones de la ficha" (keydown)="alTeclear($event)">
+      <div
+        class="tabs"
+        role="tablist"
+        aria-label="Secciones de la ficha"
+        data-tour="ficha-tabs"
+        (keydown)="alTeclear($event)"
+      >
         @for (tab of tabs; track tab.id) {
           <button
             #tabRef
@@ -161,7 +171,7 @@
               }
             </header>
 
-            <div class="grid">
+            <div class="grid" data-tour="ficha-contenido">
               @for (fila of filas(); track $index) {
                 @if (fila.tipo === 'subtitulo') {
                   <p class="subtitle">{{ fila.etiqueta }}</p>
@@ -272,13 +282,13 @@
               reopen.
             -->
             @if (tabActiva() === 'plaza') {
-              <div class="foot-actions is-single">
+              <div class="foot-actions is-single" data-tour="ficha-acciones-plaza">
                 <button type="button" class="action" (click)="abrirVista('adscripciones', $event)">
                   Historial de adscripciones
                 </button>
               </div>
             } @else if (tabActiva() === 'estado') {
-              <div class="foot-actions">
+              <div class="foot-actions" data-tour="ficha-acciones-estado">
                 @if (registro.gestion_interna.estatus === 'activo') {
                   <button
                     type="button"

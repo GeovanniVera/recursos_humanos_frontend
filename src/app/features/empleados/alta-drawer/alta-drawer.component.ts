@@ -63,6 +63,8 @@ import {
   validarCurp,
 } from '../../../core/empleados/validacion';
 import { Drawer } from '../../../shared/ui/drawer/drawer.component';
+import { TourButton } from '../../../shared/ui/tour-button/tour-button.component';
+import { TourService } from '../../../core/tour/tour.service';
 import { AltaExpediente, TabExpediente } from './alta-expediente/alta-expediente.component';
 import { AltaRevision, GrupoResumen } from './alta-revision/alta-revision.component';
 
@@ -196,7 +198,7 @@ const FORMATO_FECHA = new Intl.DateTimeFormat('es-MX', {
  */
 @Component({
   selector: 'app-alta-drawer',
-  imports: [GradosAcademicos, AltaExpediente, AltaRevision, Drawer, FormsModule],
+  imports: [GradosAcademicos, AltaExpediente, AltaRevision, Drawer, FormsModule, TourButton],
   templateUrl: './alta-drawer.component.html',
   styleUrl: './alta-drawer.component.scss',
 })
@@ -204,9 +206,13 @@ export class AltaDrawer {
   private readonly altaService = inject(AltaService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly elementRef = inject(ElementRef);
+  private readonly tour = inject(TourService);
 
   /** Whether the folder is open. Two-way bound to the page that hosts it. */
   readonly open = model(false);
+
+  /** True when the page requested launching the alta tour as soon as catalogues load. */
+  readonly tourAlAbrir = model(false);
 
   /**
    * The employee that was just created.
@@ -874,6 +880,8 @@ export class AltaDrawer {
 
       untracked(() => {
         if (!abierto) {
+          this.tour.detener();
+          this.tourAlAbrir.set(false);
           this.alCerrar();
           return;
         }
@@ -881,6 +889,21 @@ export class AltaDrawer {
         this.cancelarCierre();
         this.asegurarCatalogos();
       });
+    });
+
+    effect(() => {
+      if (this.open() && this.tourAlAbrir() && this.catalogos() !== null) {
+        untracked(() => {
+          this.tourAlAbrir.set(false);
+          setTimeout(() => this.iniciarTour(), 80);
+        });
+      }
+    });
+  }
+
+  iniciarTour(): void {
+    this.tour.iniciar('empleados-alta', {
+      cambiarTab: (tab) => this.tabActiva.set(tab as TabId),
     });
   }
 

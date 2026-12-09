@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { EMPTY, Subject, catchError, finalize, of, switchMap, tap, timer } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { TourService } from '../../core/tour/tour.service';
 import { FichaEmpleado } from '../../core/empleados/ficha.models';
 import {
   ConfigRecordatoriosSemaforo,
@@ -23,6 +24,7 @@ import { Pagination } from '../../shared/ui/pagination/pagination.component';
 import { RowFlag } from '../../shared/ui/row-flag/row-flag.component';
 import { RowLink } from '../../shared/ui/row-link/row-link.component';
 import { ToastService } from '../../shared/ui/toast/toast.service';
+import { TourButton } from '../../shared/ui/tour-button/tour-button.component';
 import { EditarDrawer } from '../empleados/editar-drawer/editar-drawer.component';
 import { FichaDrawer } from '../empleados/ficha-drawer/ficha-drawer.component';
 import { ESTADOS_EXPEDIENTE } from './estado-expediente.component';
@@ -45,6 +47,7 @@ const SIN_DATO = '—';
     RecordatoriosDrawer,
     RowFlag,
     RowLink,
+    TourButton,
   ],
   templateUrl: './semaforo-page.component.html',
   styleUrl: './semaforo-page.component.scss',
@@ -53,6 +56,9 @@ export class SemaforoPage {
   private readonly api = inject(SemaforoService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly tour = inject(TourService);
+  private tourPendiente = this.route.snapshot.queryParamMap.get('tour');
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly requests = new Subject<{
@@ -262,6 +268,19 @@ export class SemaforoPage {
     }
 
     effect(() => {
+      if (!this.loading() && this.tourPendiente === 'semaforo') {
+        this.tourPendiente = null;
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { tour: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        setTimeout(() => this.tour.iniciar('semaforo'), 80);
+      }
+    });
+
+    effect(() => {
       const puede = this.puedeGestionarRecordatorios();
       const resp = this.respuesta();
       if (!puede || !resp) {
@@ -446,6 +465,10 @@ export class SemaforoPage {
   alRegistrarBaja(): void {
     this.errorPagina.set(null);
     this.solicitar(false, true);
+  }
+
+  iniciarTour(): void {
+    this.tour.iniciar('semaforo');
   }
 
   iniciarSesion(): void {

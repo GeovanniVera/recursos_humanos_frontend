@@ -7,6 +7,9 @@
     </div>
 
     <div class="head-actions">
+      @if (!loading()) {
+        <app-tour-button (tourClick)="iniciarTour()" />
+      }
       <app-button variant="secondary" [disabled]="loading()" (click)="cargar()">
         Actualizar
       </app-button>
@@ -25,7 +28,7 @@
     <app-alert-banner variant="error" title="Error de carga" [message]="error()!" />
   }
 
-  <div class="filters-bar">
+  <div class="filters-bar" data-tour="dias-filtros">
     <div class="search">
       <label class="search-label" for="d-q">Buscar folio o trabajador</label>
       <input
@@ -66,7 +69,7 @@
   </div>
 
   <div class="ledger">
-    <div class="tabs" role="group" aria-label="Filtrar días económicos por estado">
+    <div class="tabs" role="group" data-tour="dias-tabs" aria-label="Filtrar días económicos por estado">
       @for (
         tab of [
           { key: 'todas', label: 'Todas', count: conteos().todas },
@@ -90,7 +93,7 @@
       }
     </div>
 
-    <div class="sheet">
+    <div class="sheet" data-tour="dias-tabla">
       <app-data-table
         variant="ledger"
         [density]="densidad()"

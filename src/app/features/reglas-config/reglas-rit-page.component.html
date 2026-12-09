@@ -10,6 +10,9 @@
     </div>
 
     <div class="head-actions">
+      @if (!loading()) {
+        <app-tour-button (tourClick)="iniciarTour()" />
+      }
       <app-button variant="secondary" [disabled]="loading()" (click)="cargar()">
         Actualizar
       </app-button>
@@ -29,7 +32,7 @@
   }
 
   <div class="ledger">
-    <div class="tabs" role="group" aria-label="Filtrar reglas por categoría">
+    <div class="tabs" role="group" data-tour="reglas-rit-tabs" aria-label="Filtrar reglas por categoría">
       @for (
         tab of [
           { key: 'todas', label: 'Todas', count: conteos().todas },
@@ -51,7 +54,7 @@
       }
     </div>
 
-    <div class="sheet">
+    <div class="sheet" data-tour="reglas-rit-tabla">
       <app-data-table
         variant="ledger"
         [density]="densidad()"
@@ -126,7 +129,7 @@
         <div class="cover">
           <span class="binding" aria-hidden="true"></span>
 
-          <div class="sheet">
+          <div class="sheet" data-tour="reglas-rit-tabla">
             <span class="stamp" [class.is-ok]="actual.activo" [class.is-bad]="!actual.activo">
               {{ actual.activo ? 'Activa' : 'Inactiva' }}
             </span>

@@ -113,6 +113,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo dar de alta a un nuevo trabajador capturando su expediente inicial.',
     ruta: '/empleados',
     etiquetaBoton: 'Empleados',
+    tourId: 'empleados-alta',
     permisosRequeridos: ['empleados.crear'],
     pasos: [
       { texto: 'Haz clic en "Nuevo empleado" en la esquina superior derecha del padrón.' },
@@ -128,6 +129,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo consultar el expediente de un trabajador y gestionar su ciclo de vida.',
     ruta: '/empleados',
     etiquetaBoton: 'Empleados',
+    tourId: 'empleados-ficha',
     permisosRequeridos: ['empleados.ver_ficha', 'empleados.ver'],
     pasos: [
       { texto: 'Haz clic sobre cualquier fila del listado para abrir su ficha lateral.' },
@@ -149,6 +151,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo actualizar datos de contacto, adscripción, formación o rectificar registros.',
     ruta: '/empleados',
     etiquetaBoton: 'Empleados',
+    tourId: 'empleados-editar',
     permisosRequeridos: [
       'empleados.editar',
       'empleados.cambiar_adscripcion',
@@ -182,6 +185,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo detectar expedientes incompletos y enviar recordatorios automáticos.',
     ruta: '/semaforo-documentos',
     etiquetaBoton: 'Semáforo',
+    tourId: 'semaforo',
     permisosRequeridos: ['empleados.ver_semaforo'],
     pasos: [
       { texto: 'Filtra por Rojo (incompleto), Amarillo (casi completo) o Verde (completo).' },
@@ -206,6 +210,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo armar un correo masivo segmentado con adjuntos y vista previa.',
     ruta: '/mensajeria',
     etiquetaBoton: 'Correos masivos',
+    tourId: 'comunicados-redactar',
     permisosRequeridos: ['comunicados.crear'],
     pasos: [
       { texto: 'Paso 1: escribe asunto y cuerpo; puedes insertar variables como nombre o área.' },
@@ -227,6 +232,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo guardar mensajes en progreso y retomarlos antes de enviarlos.',
     ruta: '/mensajeria/borradores',
     etiquetaBoton: 'Borradores',
+    tourId: 'comunicados-borradores',
     permisosRequeridos: ['comunicados.crear', 'comunicados.ver'],
     pasos: [
       { texto: 'Al redactar un comunicado, usa "Guardar borrador" para no perder tu avance.' },
@@ -241,6 +247,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo revisar, aprobar o rechazar comunicados pendientes antes de su envío.',
     ruta: '/mensajeria/autorizaciones',
     etiquetaBoton: 'Autorizaciones',
+    tourId: 'comunicados-autorizar',
     permisosRequeridos: ['comunicados.autorizar', 'comunicados.enviar'],
     pasos: [
       { texto: 'Haz clic en un comunicado pendiente para abrir su vista previa y destinatarios.' },
@@ -261,6 +268,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo verificar qué correos se entregaron correctamente y reintentar fallidos.',
     ruta: '/mensajeria/historial',
     etiquetaBoton: 'Historial',
+    tourId: 'comunicados-historial',
     permisosRequeridos: ['comunicados.ver'],
     pasos: [
       { texto: 'Consulta la lista de comunicados enviados con su fecha y conteo de destinatarios.' },
@@ -278,6 +286,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo validar formatos QR y resolver solicitudes de incidencia del personal.',
     ruta: '/operacion/justificaciones',
     etiquetaBoton: 'Justificaciones',
+    tourId: 'justificaciones',
     permisosRequeridos: ['justificaciones.ver'],
     pasos: [
       { texto: 'Filtra por estatus (pendiente, aprobada, rechazada) o busca por empleado/folio.' },
@@ -295,6 +304,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo revisar saldos y resolver solicitudes de días económicos o con goce.',
     ruta: '/operacion/dias-economicos',
     etiquetaBoton: 'Días Económicos',
+    tourId: 'dias-economicos',
     permisosRequeridos: ['dias_economicos.ver'],
     pasos: [
       { texto: 'Consulta cada solicitud junto al saldo anual y mensual disponible del empleado.' },
@@ -312,6 +322,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo administrar puestos, áreas y categorías CCT sin afectar expedientes activos.',
     ruta: '/admin/catalogos',
     etiquetaBoton: 'Catálogos',
+    tourId: 'catalogos',
     permisosRequeridos: ['catalogos.ver'],
     pasos: [
       { texto: 'Cambia entre las pestañas Puestos, Áreas y Categorías CCT.' },
@@ -332,6 +343,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo consultar y ajustar los límites por motivo para justificaciones.',
     ruta: '/admin/reglas-rit',
     etiquetaBoton: 'Reglas RIT',
+    tourId: 'reglas-rit',
     permisosRequeridos: ['reglas.ver'],
     pasos: [
       { texto: 'Revisa los topes por categoría (Docente / Administrativo), motivo y periodo.' },
@@ -348,6 +360,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo configurar topes anuales, mensuales y ventanas de fechas para días económicos.',
     ruta: '/admin/reglas-dias-economicos',
     etiquetaBoton: 'Parámetros Días',
+    tourId: 'reglas-dias',
     permisosRequeridos: ['reglas.ver'],
     pasos: [
       { texto: 'Revisa los parámetros separados para Personal Docente y Personal Administrativo.' },
@@ -364,6 +377,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo auditar quién realizó cada cambio y qué valores fueron modificados.',
     ruta: '/bitacora',
     etiquetaBoton: 'Bitácora',
+    tourId: 'bitacora',
     permisosRequeridos: ['bitacora.consultar'],
     pasos: [
       { texto: 'Filtra por rango de fechas, usuario actor o tipo de evento registrado.' },
@@ -377,6 +391,7 @@ const CATALOGO_GUIAS: readonly GuiaModuloConfig[] = [
     resumen: 'Cómo otorgar acceso al backoffice y configurar qué permisos tiene cada rol.',
     ruta: '/admin/usuarios',
     etiquetaBoton: 'Usuarios y roles',
+    tourId: 'usuarios',
     permisosRequeridos: ['usuarios.ver', 'roles.gestionar'],
     pasos: [
       {

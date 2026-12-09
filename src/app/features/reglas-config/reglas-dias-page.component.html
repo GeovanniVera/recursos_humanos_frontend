@@ -10,6 +10,9 @@
     </div>
 
     <div class="head-actions">
+      @if (!loading()) {
+        <app-tour-button (tourClick)="iniciarTour()" />
+      }
       <app-button variant="secondary" [disabled]="loading()" (click)="cargar()">
         Actualizar
       </app-button>
@@ -31,7 +34,7 @@
   @if (loading()) {
     <div class="sheet-card">Cargando parámetros vigentes...</div>
   } @else {
-    <div class="dias-grid">
+    <div class="dias-grid" data-tour="reglas-dias-grid">
       <form
         class="sheet-card form-panel"
         [formGroup]="formDocente"

@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import { TourService } from '../../../core/tour/tour.service';
 import { etiquetaModo, fechaCorta } from '../../../core/mensajeria/mensajeria-token.helper';
 import { ComunicadoDto } from '../../../core/mensajeria/mensajeria.models';
 import { MensajeriaService } from '../../../core/mensajeria/mensajeria.service';
@@ -18,6 +19,7 @@ import { Pagination } from '../../../shared/ui/pagination/pagination.component';
 import { RowFlag } from '../../../shared/ui/row-flag/row-flag.component';
 import { RowLink } from '../../../shared/ui/row-link/row-link.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { TourButton } from '../../../shared/ui/tour-button/tour-button.component';
 
 const COLUMNAS_BORRADORES: readonly TableColumn[] = [
   { key: 'asunto', header: 'Asunto' },
@@ -43,6 +45,7 @@ const DENSIDADES: readonly { id: TableDensity; label: string }[] = [
     Pagination,
     Button,
     AlertBanner,
+    TourButton,
   ],
   templateUrl: './borradores-page.component.html',
   styleUrl: './borradores-page.component.scss',
@@ -94,8 +97,27 @@ export class BorradoresPage {
     () => `Página ${this.paginaActual()} de ${Math.max(1, this.totalPaginas())}`,
   );
 
+  private readonly tour = inject(TourService);
+
   constructor() {
+    const route = inject(ActivatedRoute);
+    const router = inject(Router);
+    let tourPendiente = route.snapshot.queryParamMap.get('tour');
+
     this.solicitar();
+
+    effect(() => {
+      if (!this.cargando() && tourPendiente === 'comunicados-borradores') {
+        tourPendiente = null;
+        void router.navigate([], {
+          relativeTo: route,
+          queryParams: { tour: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        setTimeout(() => this.iniciarTour(), 80);
+      }
+    });
 
     this.destroyRef.onDestroy(() => {
       if (this.searchTimer !== null) {
@@ -185,6 +207,10 @@ export class BorradoresPage {
           title: this.extraerMensaje(err, 'No se pudo eliminar el borrador.'),
         }),
       });
+  }
+
+  iniciarTour(): void {
+    this.tour.iniciar('comunicados-borradores');
   }
 
   nuevoCorreo(): void {

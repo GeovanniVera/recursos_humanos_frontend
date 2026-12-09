@@ -16,6 +16,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { TourService } from '../../core/tour/tour.service';
 import {
   MAX_ADJUNTOS_BYTES,
   VARIABLES_DINAMICAS,
@@ -45,6 +46,7 @@ import { Drawer } from '../../shared/ui/drawer/drawer.component';
 import { Modal } from '../../shared/ui/modal/modal.component';
 import { PageHeader } from '../../shared/ui/page-header/page-header.component';
 import { ToastService } from '../../shared/ui/toast/toast.service';
+import { TourButton } from '../../shared/ui/tour-button/tour-button.component';
 import { MailPreview } from './mail-preview/mail-preview.component';
 import { RichMailEditor } from './rich-mail-editor/rich-mail-editor.component';
 
@@ -59,6 +61,7 @@ import { RichMailEditor } from './rich-mail-editor/rich-mail-editor.component';
     Modal,
     MailPreview,
     RichMailEditor,
+    TourButton,
   ],
   templateUrl: './mensajeria-page.component.html',
   styleUrl: './mensajeria-page.component.scss',
@@ -66,6 +69,7 @@ import { RichMailEditor } from './rich-mail-editor/rich-mail-editor.component';
 export class MensajeriaPage {
   private readonly mensajeria = inject(MensajeriaService);
   private readonly auth = inject(AuthService);
+  private readonly tour = inject(TourService);
   private readonly toast = inject(ToastService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly route = inject(ActivatedRoute);
@@ -321,6 +325,15 @@ export class MensajeriaPage {
     });
 
     const sub = this.route.queryParamMap.subscribe((params) => {
+      if (params.get('tour') === 'comunicados-redactar') {
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { tour: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        setTimeout(() => this.iniciarTour(), 80);
+      }
       const borradorParam = params.get('borrador');
       if (borradorParam && /^\d+$/.test(borradorParam)) {
         const id = Number(borradorParam);
@@ -814,6 +827,10 @@ export class MensajeriaPage {
   irAAutorizaciones(): void {
     this.authSubmittedModalOpen.set(false);
     void this.router.navigate(['/mensajeria/autorizaciones']);
+  }
+
+  iniciarTour(): void {
+    this.tour.iniciar('comunicados-redactar');
   }
 
   irABorradores(): void {

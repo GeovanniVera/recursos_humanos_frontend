@@ -267,9 +267,11 @@ export class EmpleadosPage {
 
   /** Whether the record panel is open. Two-way bound to it. */
   readonly fichaAbierta = signal(false);
+  readonly fichaTourPendiente = signal(false);
 
   /** Whether the registration folder is open. Two-way bound to it. */
   readonly altaAbierta = signal(false);
+  readonly altaTourPendiente = signal(false);
 
   /**
    * Internal key of the worker whose edit folder is open, or `null`.
@@ -281,6 +283,7 @@ export class EmpleadosPage {
 
   /** Whether the edit folder is open. Two-way bound to it. */
   readonly edicionAbierta = signal(false);
+  readonly editarTourPendiente = signal(false);
 
   /** One formatter for every count, so the figures group digits alike. */
   private readonly formato = new Intl.NumberFormat('es-MX');
@@ -535,7 +538,14 @@ export class EmpleadosPage {
       .subscribe((params) => this.alCambiarUrl(params));
 
     effect(() => {
-      if (!this.cargandoInicial() && this.tourPendiente === 'empleados') {
+      if (
+        !this.cargandoInicial() &&
+        (this.tourPendiente === 'empleados' ||
+          this.tourPendiente === 'empleados-alta' ||
+          this.tourPendiente === 'empleados-ficha' ||
+          this.tourPendiente === 'empleados-editar')
+      ) {
+        const tourId = this.tourPendiente;
         this.tourPendiente = null;
         void this.router.navigate([], {
           relativeTo: this.route,
@@ -543,7 +553,26 @@ export class EmpleadosPage {
           queryParamsHandling: 'merge',
           replaceUrl: true,
         });
-        setTimeout(() => this.tour.iniciar('empleados'), 80);
+        if (tourId === 'empleados-alta') {
+          if (this.puedeCrear()) {
+            this.altaTourPendiente.set(true);
+            this.abrirAlta();
+          }
+        } else if (tourId === 'empleados-ficha') {
+          const primera = this.filas()[0];
+          if (primera) {
+            this.fichaTourPendiente.set(true);
+            this.abrirFicha(primera);
+          }
+        } else if (tourId === 'empleados-editar') {
+          const primera = this.filas()[0];
+          if (this.puedeEditar() && primera) {
+            this.editarTourPendiente.set(true);
+            this.editarEmpleado(Number(primera['id']));
+          }
+        } else {
+          setTimeout(() => this.tour.iniciar('empleados'), 80);
+        }
       }
     });
 

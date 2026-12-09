@@ -297,10 +297,15 @@
   (editarSolicitado)="editarEmpleado($event)"
   [empleadoId]="fichaId()"
   [(open)]="fichaAbierta"
+  [(tourAlAbrir)]="fichaTourPendiente"
   (bajaRegistrada)="alActualizarCicloVida()"
 />
 
-<app-alta-drawer [(open)]="altaAbierta" (registrado)="alRegistrarEmpleado($event)" />
+<app-alta-drawer
+  [(open)]="altaAbierta"
+  [(tourAlAbrir)]="altaTourPendiente"
+  (registrado)="alRegistrarEmpleado($event)"
+/>
 
 <!--
   The third panel of the screen: the edit folder, mounted once like the other
@@ -310,5 +315,6 @@
 <app-editar-drawer
   [empleadoId]="editarId()"
   [(open)]="edicionAbierta"
+  [(tourAlAbrir)]="editarTourPendiente"
   (actualizado)="alActualizarEmpleado($event)"
 />

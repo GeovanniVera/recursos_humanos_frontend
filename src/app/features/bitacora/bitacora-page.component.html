@@ -1,7 +1,11 @@
 <section class="page">
-  <app-page-header eyebrow="Sistema" title="Bitácora" [subtitle]="subtitulo()" />
+  <app-page-header eyebrow="Sistema" title="Bitácora" [subtitle]="subtitulo()">
+    @if (!cargando()) {
+      <app-tour-button (tourClick)="iniciarTour()" />
+    }
+  </app-page-header>
 
-  <form class="filters" novalidate (submit)="$event.preventDefault()">
+  <form class="filters" data-tour="bitacora-filtros" novalidate (submit)="$event.preventDefault()">
     <div class="field">
       <label for="bitacora-modulo">Módulo</label>
       <select
@@ -193,7 +197,7 @@
     <p class="block-loading" role="status" aria-live="polite">Cargando la página {{ pagina() }}…</p>
   }
 
-  <div class="sheet" [class.is-reloading]="cargando() && hayDatos()">
+  <div class="sheet" data-tour="bitacora-tabla" [class.is-reloading]="cargando() && hayDatos()">
     <app-data-table
       variant="ledger"
       density="compact"

@@ -1,6 +1,8 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { TourService } from '../../../core/tour/tour.service';
 import {
   EmpleadoElegibleItem,
   PermisoCatalogoItem,
@@ -18,6 +20,7 @@ import {
   TableRow,
 } from '../../../shared/ui/data-table/data-table.component';
 import { RowFlag, RowFlagTone } from '../../../shared/ui/row-flag/row-flag.component';
+import { TourButton } from '../../../shared/ui/tour-button/tour-button.component';
 
 type TabAdmin = 'usuarios' | 'roles';
 type FiltroEstadoUsuario = 'todos' | 'activos' | 'suspendidos';
@@ -85,13 +88,43 @@ const COLUMNAS_USUARIOS: readonly TableColumn[] = [
 @Component({
   selector: 'app-usuarios-page',
   standalone: true,
-  imports: [FormsModule, AlertBanner, Button, DataTable, RowFlag],
+  imports: [FormsModule, AlertBanner, Button, DataTable, RowFlag, TourButton],
   templateUrl: './usuarios-page.component.html',
   styleUrl: './usuarios-page.component.scss',
 })
 export class UsuariosPage implements OnInit {
   private readonly service = inject(UsuariosAdminService);
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly router = inject(Router, { optional: true });
+  private readonly tour = inject(TourService);
+  private tourPendiente = this.route?.snapshot.queryParamMap.get('tour') ?? null;
+
+  constructor() {
+    effect(() => {
+      if (!this.cargando() && this.tourPendiente === 'usuarios') {
+        this.tourPendiente = null;
+        void this.router?.navigate([], {
+          relativeTo: this.route ?? undefined,
+          queryParams: { tour: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        setTimeout(() => this.iniciarTour(), 80);
+      }
+    });
+  }
+
+  iniciarTour(): void {
+    this.tour.iniciar('usuarios', {
+      cambiarTab: (tab) => {
+        if (tab === 'roles' && !this.puedeGestionarRoles()) {
+          return;
+        }
+        this.tab.set(tab as TabAdmin);
+      },
+    });
+  }
 
   readonly columnas = COLUMNAS_USUARIOS;
   readonly densidades = DENSIDADES;

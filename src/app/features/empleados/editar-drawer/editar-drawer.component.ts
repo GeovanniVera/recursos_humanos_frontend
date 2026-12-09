@@ -34,12 +34,14 @@ import {
   RectificarIdentidadRequest,
 } from '../../../core/empleados/editar.models';
 import { EditarEmpleadoService } from '../../../core/empleados/editar.service';
+import { TourService } from '../../../core/tour/tour.service';
 import {
   FichaEmpleado,
   FichaEmpleadoResponse,
   FichaError,
 } from '../../../core/empleados/ficha.models';
 import { Drawer } from '../../../shared/ui/drawer/drawer.component';
+import { TourButton } from '../../../shared/ui/tour-button/tour-button.component';
 import {
   AltaExpediente,
   TabExpediente,
@@ -161,7 +163,7 @@ const FORMATO_FECHA = new Intl.DateTimeFormat('es-MX', {
  */
 @Component({
   selector: 'app-editar-drawer',
-  imports: [AltaExpediente, Drawer, FormsModule, GradosAcademicos],
+  imports: [AltaExpediente, Drawer, FormsModule, GradosAcademicos, TourButton],
   templateUrl: './editar-drawer.component.html',
   styleUrl: './editar-drawer.component.scss',
 })
@@ -169,12 +171,16 @@ export class EditarDrawer {
   private readonly editarService = inject(EditarEmpleadoService);
   private readonly altaService = inject(AltaService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly tour = inject(TourService);
 
   /** Internal key of the worker to edit. `null` means "nothing chosen yet". */
   readonly empleadoId = input<number | null>(null);
 
   /** Whether the folder is open. Two-way bound to the page that hosts it. */
   readonly open = model(false);
+
+  /** True when the page requested launching the edit tour once the record loads. */
+  readonly tourAlAbrir = model(false);
 
   /** The record as the server left it after a successful save. */
   readonly actualizado = output<FichaEmpleado>();
@@ -559,12 +565,29 @@ export class EditarDrawer {
 
       untracked(() => {
         if (!abierto) {
+          this.tour.detener();
+          this.tourAlAbrir.set(false);
           this.alCerrar();
           return;
         }
         this.cancelarCierre();
         this.alAbrir(id);
       });
+    });
+
+    effect(() => {
+      if (this.open() && this.tourAlAbrir() && !this.cargando() && this.registroActual() !== null) {
+        untracked(() => {
+          this.tourAlAbrir.set(false);
+          setTimeout(() => this.iniciarTour(), 80);
+        });
+      }
+    });
+  }
+
+  iniciarTour(): void {
+    this.tour.iniciar('empleados-editar', {
+      cambiarTab: (tab) => this.tabActiva.set(tab as TabId),
     });
   }
 

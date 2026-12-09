@@ -1,17 +1,20 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { TourService } from '../../core/tour/tour.service';
 import { CategoriaRegla, ReglaDiaEconomico } from '../../core/reglas/reglas.models';
 import { ReglasService } from '../../core/reglas/reglas.service';
 import { AlertBanner } from '../../shared/ui/alert-banner/alert-banner.component';
 import { Button } from '../../shared/ui/button/button.component';
 import { ToastService } from '../../shared/ui/toast/toast.service';
+import { TourButton } from '../../shared/ui/tour-button/tour-button.component';
 
 @Component({
   selector: 'app-reglas-dias-page',
-  imports: [ReactiveFormsModule, AlertBanner, Button],
+  imports: [ReactiveFormsModule, AlertBanner, Button, TourButton],
   templateUrl: './reglas-dias-page.component.html',
   styleUrl: './reglas-dias-page.component.scss',
 })
@@ -20,6 +23,29 @@ export class ReglasDiasPage implements OnInit {
   private readonly reglasService = inject(ReglasService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly tour = inject(TourService);
+  private tourPendiente = this.route.snapshot.queryParamMap.get('tour');
+
+  constructor() {
+    effect(() => {
+      if (!this.loading() && this.tourPendiente === 'reglas-dias') {
+        this.tourPendiente = null;
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { tour: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        setTimeout(() => this.iniciarTour(), 80);
+      }
+    });
+  }
+
+  iniciarTour(): void {
+    this.tour.iniciar('reglas-dias');
+  }
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);

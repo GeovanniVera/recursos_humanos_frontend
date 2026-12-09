@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { TourService } from '../../../core/tour/tour.service';
 import {
   ConteosDiasEconomicosRh,
   DiaEconomicoRhItem,
@@ -21,6 +23,7 @@ import { Pagination } from '../../../shared/ui/pagination/pagination.component';
 import { RowFlag, RowFlagTone } from '../../../shared/ui/row-flag/row-flag.component';
 import { RowLink } from '../../../shared/ui/row-link/row-link.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { TourButton } from '../../../shared/ui/tour-button/tour-button.component';
 import { formatearFechaLegible } from '../../../shared/utils/fecha-legible';
 
 @Component({
@@ -34,6 +37,7 @@ import { formatearFechaLegible } from '../../../shared/utils/fecha-legible';
     Pagination,
     RowFlag,
     RowLink,
+    TourButton,
   ],
   templateUrl: './rh-dias-economicos-page.component.html',
   styleUrl: './rh-dias-economicos-page.component.scss',
@@ -42,6 +46,29 @@ export class RhDiasEconomicosPage implements OnInit {
   private readonly service = inject(DiasEconomicosRhService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly tour = inject(TourService);
+  private tourPendiente = this.route.snapshot.queryParamMap.get('tour');
+
+  constructor() {
+    effect(() => {
+      if (!this.loading() && this.tourPendiente === 'dias-economicos') {
+        this.tourPendiente = null;
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { tour: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        setTimeout(() => this.iniciarTour(), 80);
+      }
+    });
+  }
+
+  iniciarTour(): void {
+    this.tour.iniciar('dias-economicos');
+  }
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);

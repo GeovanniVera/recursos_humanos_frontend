@@ -39,4 +39,38 @@ describe('TourService', () => {
     expect(service.iniciar('dashboard')).toBe(true);
     expect(document.querySelector('.driver-popover')).not.toBeNull();
   });
+
+  it('inicia el tour de empleados-alta y cambia de pestaña al avanzar pasos', () => {
+    vi.useFakeTimers();
+    const tabs = document.createElement('div');
+    tabs.setAttribute('data-tour', 'alta-tabs');
+    const ident = document.createElement('fieldset');
+    ident.setAttribute('data-tour', 'alta-identificacion');
+    document.body.append(tabs, ident);
+
+    const cambiarTab = vi.fn();
+    expect(service.iniciar('empleados-alta', { cambiarTab })).toBe(true);
+    vi.advanceTimersByTime(50);
+
+    expect(cambiarTab).toHaveBeenCalledWith('identificacion');
+    expect(document.querySelector('.driver-popover')).not.toBeNull();
+    vi.useRealTimers();
+  });
+
+  it('inicia el tour de empleados-ficha cambiando a la pestaña ficha', () => {
+    vi.useFakeTimers();
+    const tabs = document.createElement('div');
+    tabs.setAttribute('data-tour', 'ficha-tabs');
+    const contenido = document.createElement('div');
+    contenido.setAttribute('data-tour', 'ficha-contenido');
+    document.body.append(tabs, contenido);
+
+    const cambiarTab = vi.fn();
+    expect(service.iniciar('empleados-ficha', { cambiarTab })).toBe(true);
+    vi.advanceTimersByTime(50);
+
+    expect(cambiarTab).toHaveBeenCalledWith('ficha');
+    expect(document.querySelector('.driver-popover')).not.toBeNull();
+    vi.useRealTimers();
+  });
 });

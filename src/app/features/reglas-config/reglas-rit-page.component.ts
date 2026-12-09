@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { TourService } from '../../core/tour/tour.service';
 import {
   CategoriaRegla,
   PeriodoReglaCct,
@@ -21,6 +23,7 @@ import { Drawer } from '../../shared/ui/drawer/drawer.component';
 import { RowFlag, RowFlagTone } from '../../shared/ui/row-flag/row-flag.component';
 import { RowLink } from '../../shared/ui/row-link/row-link.component';
 import { ToastService } from '../../shared/ui/toast/toast.service';
+import { TourButton } from '../../shared/ui/tour-button/tour-button.component';
 
 @Component({
   selector: 'app-reglas-rit-page',
@@ -32,6 +35,7 @@ import { ToastService } from '../../shared/ui/toast/toast.service';
     Drawer,
     RowFlag,
     RowLink,
+    TourButton,
   ],
   templateUrl: './reglas-rit-page.component.html',
   styleUrl: './reglas-rit-page.component.scss',
@@ -41,6 +45,29 @@ export class ReglasRitPage implements OnInit {
   private readonly reglasService = inject(ReglasService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly tour = inject(TourService);
+  private tourPendiente = this.route.snapshot.queryParamMap.get('tour');
+
+  constructor() {
+    effect(() => {
+      if (!this.loading() && this.tourPendiente === 'reglas-rit') {
+        this.tourPendiente = null;
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { tour: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        setTimeout(() => this.iniciarTour(), 80);
+      }
+    });
+  }
+
+  iniciarTour(): void {
+    this.tour.iniciar('reglas-rit');
+  }
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);

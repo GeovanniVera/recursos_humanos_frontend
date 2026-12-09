@@ -1,9 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { TourService } from '../../../core/tour/tour.service';
 import {
   ConteosJustificacionesRh,
   JustificacionRhItem,
@@ -22,6 +24,7 @@ import { Pagination } from '../../../shared/ui/pagination/pagination.component';
 import { RowFlag, RowFlagTone } from '../../../shared/ui/row-flag/row-flag.component';
 import { RowLink } from '../../../shared/ui/row-link/row-link.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { TourButton } from '../../../shared/ui/tour-button/tour-button.component';
 import { formatearFechaLegible } from '../../../shared/utils/fecha-legible';
 
 @Component({
@@ -35,6 +38,7 @@ import { formatearFechaLegible } from '../../../shared/utils/fecha-legible';
     Pagination,
     RowFlag,
     RowLink,
+    TourButton,
   ],
   templateUrl: './rh-justificaciones-page.component.html',
   styleUrl: './rh-justificaciones-page.component.scss',
@@ -44,6 +48,14 @@ export class RhJustificacionesPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly router = inject(Router, { optional: true });
+  private readonly tour = inject(TourService);
+  private tourPendiente = this.route?.snapshot.queryParamMap.get('tour') ?? null;
+
+  iniciarTour(): void {
+    this.tour.iniciar('justificaciones');
+  }
   private readonly pdfUrls = new Map<string, ReturnType<typeof setTimeout>>();
   readonly descargandoPdf = signal(false);
 
@@ -99,6 +111,19 @@ export class RhJustificacionesPage implements OnInit {
         URL.revokeObjectURL(url);
       }
       this.pdfUrls.clear();
+    });
+
+    effect(() => {
+      if (!this.loading() && this.tourPendiente === 'justificaciones') {
+        this.tourPendiente = null;
+        void this.router?.navigate([], {
+          relativeTo: this.route ?? undefined,
+          queryParams: { tour: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        setTimeout(() => this.iniciarTour(), 80);
+      }
     });
   }
 

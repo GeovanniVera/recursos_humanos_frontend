@@ -13,6 +13,9 @@
     </div>
 
     <div class="head-actions">
+      @if (!cargando()) {
+        <app-tour-button (tourClick)="iniciarTour()" />
+      }
       <app-button variant="primary" (click)="irARedactar()">Nuevo correo</app-button>
       <app-button variant="secondary" [disabled]="cargando()" (click)="solicitar()">
         Actualizar
@@ -20,7 +23,7 @@
     </div>
   </header>
 
-  <div class="search">
+  <div class="search" data-tour="historial-buscar">
     <label class="search-label" for="buscar-historial">Buscar en el historial</label>
     <input
       id="buscar-historial"
@@ -40,7 +43,7 @@
   }
 
   <div class="ledger">
-    <div class="tabs" role="group" aria-label="Filtrar historial por estado de envío">
+    <div class="tabs" role="group" data-tour="historial-tabs" aria-label="Filtrar historial por estado de envío">
       @for (filtro of filtrosEstado; track filtro.id) {
         <button
           type="button"
@@ -55,7 +58,7 @@
       }
     </div>
 
-    <div class="sheet">
+    <div class="sheet" data-tour="historial-tabla">
       <app-data-table
         variant="ledger"
         [fitWidth]="true"
