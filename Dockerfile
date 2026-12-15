@@ -29,6 +29,7 @@ FROM nginx:1.29-alpine AS runtime
 
 ARG NGINX_CONF=docker/nginx.conf
 COPY ${NGINX_CONF} /etc/nginx/nginx.conf
+COPY docker/nginx-security-headers.conf /etc/nginx/nginx-security-headers.conf
 COPY --from=build /app/dist/utn-rh/browser /usr/share/nginx/html
 
 EXPOSE 80

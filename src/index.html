@@ -13,29 +13,7 @@
       href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@400;600&family=Sora:wght@400;600;700&display=swap"
       rel="stylesheet"
     />
-    <script>
-      // Applies the stored theme before the first paint. Without this, the static
-      // data-theme="light" above stays visible until Angular boots, which looks
-      // exactly like the preference being lost on every reload.
-      //
-      // Inline and synchronous on purpose: an external file would be requested
-      // after the document is already on screen.
-      (function () {
-        try {
-          var stored = localStorage.getItem('utn-rh.theme');
-          if (
-            stored === 'guinda' ||
-            stored === 'light' ||
-            stored === 'dark' ||
-            stored === 'verde'
-          ) {
-            document.documentElement.setAttribute('data-theme', stored);
-          }
-        } catch (error) {
-          // Storage blocked: the default attribute stands.
-        }
-      })();
-    </script>
+    <script src="theme-init.js"></script>
   </head>
   <body>
     <app-root></app-root>
