@@ -3,7 +3,7 @@
 #   docker compose down            # stop
 # Values come from `.env` (see `.env.example`).
 services:
-  web:
+  rh-web:
     build:
       context: .
       dockerfile: Dockerfile
