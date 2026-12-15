@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
@@ -9,6 +10,7 @@ import { AuthService } from './auth.service';
  * A token alone is not enough: the identity behind it has to be loaded before
  * the shell renders, because the sidebar and the top bar read the role. When the
  * token is rejected the local session is dropped and the user goes to `/login`.
+ * Transient server failures (5xx / network) preserve the token and route to `/500`.
  */
 export const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
@@ -25,7 +27,11 @@ export const authGuard: CanActivateFn = () => {
 
   return auth.cargarSesion().pipe(
     map(() => auth.token() !== null && !auth.expiracionPendiente()),
-    catchError(() => {
+    catchError((error: unknown) => {
+      if (error instanceof HttpErrorResponse && (error.status === 0 || error.status >= 500)) {
+        void router.navigate(['/500']);
+        return of(false);
+      }
       auth.limpiarSesionLocal();
       if (!auth.expiracionPendiente()) void router.navigate(['/login']);
       return of(false);

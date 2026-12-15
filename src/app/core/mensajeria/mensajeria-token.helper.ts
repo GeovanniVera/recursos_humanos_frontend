@@ -139,7 +139,201 @@ export function reemplazarVariablesHtmlPreview(
     );
   }
 
-  return html;
+  return sanitizarHtmlPreview(html);
+}
+
+const ETIQUETAS_PERMITIDAS = new Set([
+  'p',
+  'br',
+  'strong',
+  'b',
+  'em',
+  'i',
+  'u',
+  's',
+  'strike',
+  'del',
+  'code',
+  'pre',
+  'blockquote',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'ul',
+  'ol',
+  'li',
+  'hr',
+  'a',
+  'img',
+  'span',
+  'div',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+]);
+
+const ETIQUETAS_DESCARTADAS = new Set([
+  'script',
+  'style',
+  'iframe',
+  'object',
+  'embed',
+  'applet',
+  'form',
+  'input',
+  'button',
+  'textarea',
+  'select',
+  'link',
+  'meta',
+  'base',
+  'svg',
+  'math',
+  'template',
+]);
+
+const ESTILOS_PERMITIDOS = new Set([
+  'color',
+  'background-color',
+  'text-align',
+  'font-weight',
+  'font-style',
+  'text-decoration',
+  'width',
+  'max-width',
+  'height',
+  'margin',
+  'margin-left',
+  'margin-right',
+  'margin-top',
+  'margin-bottom',
+  'padding',
+]);
+
+const ATRIBUTOS_POR_ETIQUETA: Readonly<Record<string, ReadonlySet<string>>> = {
+  '*': new Set(['style', 'class', 'title']),
+  a: new Set(['href', 'target', 'rel']),
+  img: new Set(['src', 'alt', 'width', 'height', 'data-align', 'data-att-id']),
+  td: new Set(['colspan', 'rowspan']),
+  th: new Set(['colspan', 'rowspan']),
+  span: new Set(['data-var']),
+};
+
+function esUrlSegura(url: string, permitirDataImagen: boolean): boolean {
+  const valor = url.trim();
+  if (!valor) return false;
+  if (valor.startsWith('/') || valor.startsWith('#')) return true;
+  if (permitirDataImagen && /^data:image\/(?:png|jpeg|jpg|gif|webp);base64,[a-z0-9+/=]+$/i.test(valor)) {
+    return true;
+  }
+  const match = /^([a-z][a-z0-9+.-]*):/i.exec(valor);
+  if (!match) return false;
+  const esquema = match[1].toLowerCase();
+  if (esquema === 'http' || esquema === 'https') return true;
+  if (permitirDataImagen && esquema === 'blob') return true;
+  if (!permitirDataImagen && esquema === 'mailto') return true;
+  return false;
+}
+
+function sanitizarEstiloInline(rawStyle: string): string {
+  const declaraciones = rawStyle.split(';');
+  const limpias: string[] = [];
+
+  for (const decl of declaraciones) {
+    const idx = decl.indexOf(':');
+    if (idx === -1) continue;
+    const prop = decl.slice(0, idx).trim().toLowerCase();
+    const val = decl.slice(idx + 1).trim();
+    if (!ESTILOS_PERMITIDOS.has(prop) || !val) continue;
+    if (/url\s*\(|expression\s*\(|@import|javascript:/i.test(val)) continue;
+    limpias.push(`${prop}: ${val}`);
+  }
+
+  return limpias.join('; ');
+}
+
+function sanitizarNodo(node: Node): void {
+  const children = Array.from(node.childNodes);
+  for (const child of children) {
+    if (child.nodeType === Node.COMMENT_NODE) {
+      node.removeChild(child);
+      continue;
+    }
+    if (child.nodeType !== Node.ELEMENT_NODE) {
+      continue;
+    }
+
+    const el = child as Element;
+    const tag = el.tagName.toLowerCase();
+
+    if (ETIQUETAS_DESCARTADAS.has(tag)) {
+      node.removeChild(el);
+      continue;
+    }
+
+    sanitizarNodo(el);
+
+    if (!ETIQUETAS_PERMITIDAS.has(tag)) {
+      while (el.firstChild) {
+        node.insertBefore(el.firstChild, el);
+      }
+      node.removeChild(el);
+      continue;
+    }
+
+    const permitidosTag = ATRIBUTOS_POR_ETIQUETA[tag];
+    const permitidosGlobales = ATRIBUTOS_POR_ETIQUETA['*'];
+
+    for (const attr of Array.from(el.attributes)) {
+      const nombre = attr.name.toLowerCase();
+      if (nombre.startsWith('on')) {
+        el.removeAttribute(attr.name);
+        continue;
+      }
+      const permitido = permitidosGlobales.has(nombre) || (permitidosTag?.has(nombre) ?? false);
+      if (!permitido) {
+        el.removeAttribute(attr.name);
+        continue;
+      }
+
+      if (nombre === 'href') {
+        if (!esUrlSegura(attr.value, false)) el.removeAttribute(attr.name);
+      } else if (nombre === 'src') {
+        if (!esUrlSegura(attr.value, true)) el.removeAttribute(attr.name);
+      } else if (nombre === 'style') {
+        const limpio = sanitizarEstiloInline(attr.value);
+        if (limpio) {
+          el.setAttribute('style', limpio);
+        } else {
+          el.removeAttribute('style');
+        }
+      }
+    }
+
+    if (tag === 'a' && el.getAttribute('target') === '_blank') {
+      el.setAttribute('rel', 'noopener noreferrer');
+    }
+  }
+}
+
+/**
+ * Sanitizes HTML produced by the rich editor or backend before passing it to
+ * `DomSanitizer.bypassSecurityTrustHtml` for email preview rendering.
+ */
+export function sanitizarHtmlPreview(rawHtml: string): string {
+  if (!rawHtml) {
+    return '';
+  }
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(rawHtml, 'text/html');
+  sanitizarNodo(doc.body);
+  return doc.body.innerHTML;
 }
 
 export function statusPillTone(status: EstatusComunicado): StatusPillTone {

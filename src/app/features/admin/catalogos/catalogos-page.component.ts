@@ -1,9 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subject, catchError, debounceTime, finalize, forkJoin, map, of } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { TourService } from '../../../core/tour/tour.service';
 import { flattenAreaTree } from '../../../core/catalogos/area-tree';
 import {
   AreaCatalogo,
@@ -27,6 +28,7 @@ import {
 import { Modal } from '../../../shared/ui/modal/modal.component';
 import { Pagination } from '../../../shared/ui/pagination/pagination.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { TourButton } from '../../../shared/ui/tour-button/tour-button.component';
 import {
   DiagnosticoBanner,
   HallazgoPuesto,
@@ -148,7 +150,7 @@ interface AreaOpcion {
  */
 @Component({
   selector: 'app-catalogos-page',
-  imports: [AlertBanner, Button, DataTable, DiagnosticoBanner, Modal, Pagination],
+  imports: [AlertBanner, Button, DataTable, DiagnosticoBanner, Modal, Pagination, TourButton],
   templateUrl: './catalogos-page.component.html',
   styleUrl: './catalogos-page.component.scss',
 })
@@ -157,7 +159,10 @@ export class CatalogosPage {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly tour = inject(TourService);
   private readonly destroyRef = inject(DestroyRef);
+  private tourPendiente = this.route?.snapshot.queryParamMap.get('tour') ?? null;
 
   /** Tab on screen. The panels are rendered one at a time. */
   readonly tab = signal<TabCatalogos>('puestos');
@@ -461,6 +466,25 @@ export class CatalogosPage {
       });
 
     this.cargar();
+
+    effect(() => {
+      if (!this.cargando() && this.tourPendiente === 'catalogos') {
+        this.tourPendiente = null;
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { tour: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        setTimeout(() => this.iniciarTour(), 80);
+      }
+    });
+  }
+
+  iniciarTour(): void {
+    this.tour.iniciar('catalogos', {
+      cambiarTab: (tab) => this.irATab(tab as TabCatalogos),
+    });
   }
 
   // --- Reading ---------------------------------------------------------------

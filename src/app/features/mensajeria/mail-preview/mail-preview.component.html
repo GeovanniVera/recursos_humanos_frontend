@@ -33,7 +33,13 @@
       }
 
       <h4 class="mail-preview-subject">{{ subject() }}</h4>
-      <div class="mail-preview-body" [innerHTML]="bodyHtml()"></div>
+      @if (bodyHtml()) {
+        <div class="mail-preview-body" [innerHTML]="bodyHtml()"></div>
+      } @else {
+        <div class="mail-preview-body">
+          <ng-content />
+        </div>
+      }
 
       @if (docAttachments().length > 0) {
         <div class="mail-attachments-box">

@@ -11,9 +11,14 @@
       refresh asks for all of them: the counters and the tables can never show
       two different moments of the same data.
     -->
-    <app-button variant="secondary" [disabled]="cargando()" (click)="cargar()">
-      Actualizar
-    </app-button>
+    <div class="head-actions">
+      @if (!cargando()) {
+        <app-tour-button (tourClick)="iniciarTour()" />
+      }
+      <app-button variant="secondary" [disabled]="cargando()" (click)="cargar()">
+        Actualizar
+      </app-button>
+    </div>
   </header>
 
   @if (error(); as fallo) {
@@ -37,6 +42,7 @@
     <!-- The findings of the catalogs. A presentational component: this screen
          decides where each review leads, because only it knows the tabs. -->
     <app-diagnostico-banner
+      data-tour="catalogos-diagnostico"
       [diagnostico]="diagnostico()"
       (revisarPuestos)="revisar($event)"
       (revisarCategorias)="irATab('categorias')"
@@ -45,6 +51,7 @@
     <div
       class="tabs"
       role="tablist"
+      data-tour="catalogos-tabs"
       aria-label="Secciones de los catálogos"
       (keydown)="alNavegarTabs($event)"
     >
@@ -70,6 +77,7 @@
           class="panel enter-stage"
           role="tabpanel"
           id="panel-puestos"
+          data-tour="catalogos-panel-puestos"
           aria-labelledby="tab-puestos"
           tabindex="0"
         >
@@ -274,6 +282,7 @@
           class="panel enter-stage"
           role="tabpanel"
           id="panel-categorias"
+          data-tour="catalogos-panel-categorias"
           aria-labelledby="tab-categorias"
           tabindex="0"
         >
@@ -298,6 +307,7 @@
           class="panel enter-stage"
           role="tabpanel"
           id="panel-areas"
+          data-tour="catalogos-panel-areas"
           aria-labelledby="tab-areas"
           tabindex="0"
         >

@@ -22,7 +22,13 @@
       travels in a badge, so the operator sees how much is left without being
       kept out.
     -->
-    <div class="tabs" role="tablist" [attr.aria-label]="etiquetaTabs()" (keydown)="alTeclear($event)">
+    <div
+      class="tabs"
+      role="tablist"
+      data-tour="alta-tabs"
+      [attr.aria-label]="etiquetaTabs()"
+      (keydown)="alTeclear($event)"
+    >
       @for (tab of tabs(); track tab.etiqueta; let indice = $index) {
         <button
           #tabRef
@@ -30,6 +36,7 @@
           role="tab"
           class="tab"
           [id]="tabIdDe(indice)"
+          [attr.data-tour]="'alta-tab-' + indice"
           [class.is-active]="activo() === indice"
           [attr.aria-selected]="activo() === indice"
           [attr.aria-controls]="panelId"

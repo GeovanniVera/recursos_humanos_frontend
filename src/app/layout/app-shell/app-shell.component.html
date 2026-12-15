@@ -1,3 +1,18 @@
+@for (p of particles(); track p.id) {
+  <span
+    class="season-particle"
+    [class.is-petal]="p.kind === 'petal'"
+    [class.is-conf]="p.kind === 'conf'"
+    [class.is-snow]="p.kind === 'snow'"
+    aria-hidden="true"
+    [style.left]="p.left"
+    [style.background]="p.color"
+    [style.--drift-x]="p.driftX"
+    [style.animation-duration]="p.duration"
+    [style.animation-delay]="p.delay"
+  ></span>
+}
+
 <div class="shell" [class.is-collapsed]="collapsed()">
   <a
     class="skip-link"
@@ -20,7 +35,60 @@
   />
 
   <div class="content">
-    <app-topbar />
+    <div class="topbar-wrapper">
+      <app-topbar />
+
+      @if (temporada.decoracionVisible()) {
+        <div class="season-strip" aria-hidden="true">
+          @switch (temporada.temporadaEfectiva()) {
+            @case ('dic') {
+              @for (item of stripItems(); track item.index) {
+                <div class="season-bulb">
+                  <i [style.--bulb-color]="item.color" [style.animation-delay]="item.delay"></i>
+                </div>
+              }
+            }
+            @case ('bday') {
+              @for (item of stripItems(); track item.index) {
+                <svg
+                  class="season-flag"
+                  width="38"
+                  height="36"
+                  viewBox="0 0 38 36"
+                  [style.animation-delay]="item.delay"
+                >
+                  <path d="M19 33v3" stroke="currentColor" stroke-opacity="0.35" fill="none" />
+                  <ellipse cx="19" cy="15" rx="9" ry="12" [attr.fill]="item.color" />
+                  <path d="M17 27h4l-2 3z" [attr.fill]="item.color" />
+                  <ellipse cx="15" cy="10" rx="2" ry="4" fill="#fff" fill-opacity="0.35" />
+                </svg>
+              }
+            }
+            @default {
+              @for (item of stripItems(); track item.index) {
+                <svg
+                  class="season-flag"
+                  width="38"
+                  height="36"
+                  viewBox="0 0 38 36"
+                  [style.animation-delay]="item.delay"
+                >
+                  <path
+                    d="M2 0h34v28l-4 5-4-5-4 5-4-5-4 5-4-5-4 5-4-5z"
+                    [attr.fill]="item.color"
+                  />
+                  <circle cx="19" cy="12" r="4" [attr.fill]="item.holeColor" />
+                  <path
+                    d="M8 20l3-3 3 3-3 3zM24 20l3-3 3 3-3 3z"
+                    [attr.fill]="item.holeColor"
+                  />
+                </svg>
+              }
+            }
+          }
+        </div>
+      }
+    </div>
 
     <main #mainContent id="main-content" class="stage" tabindex="-1">
       <router-outlet />

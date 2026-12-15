@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -75,6 +75,7 @@ export class MensajeriaService {
     pagina = 1,
     buscar?: string,
     porPagina = 20,
+    context?: HttpContext,
   ): Observable<ListadoComunicadosResponse> {
     let params = new HttpParams()
       .set('pagina', String(pagina))
@@ -86,7 +87,7 @@ export class MensajeriaService {
       params = params.set('buscar', buscar.trim());
     }
     return this.http
-      .get<ListadoComunicadosResponse>(`${this.baseUrl}/comunicados`, { params })
+      .get<ListadoComunicadosResponse>(`${this.baseUrl}/comunicados`, { params, context })
       .pipe(tap((res) => this.conteosState.set(res.conteos)));
   }
 

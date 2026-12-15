@@ -10,6 +10,9 @@
     </div>
 
     <div class="head-actions">
+      @if (!cargando()) {
+        <app-tour-button (tourClick)="iniciarTour()" />
+      }
       @if (tab() === 'usuarios' && puedeCrearUsuario()) {
         <button id="btn-nueva-cuenta" type="button" class="primary-pill" (click)="abrirAlta()">
           Nueva cuenta
@@ -34,6 +37,7 @@
   <div
     class="mode-switch"
     role="tablist"
+    data-tour="usuarios-tabs"
     aria-label="Vistas de seguridad"
     (keydown)="alNavegarTabs($event)"
   >
@@ -71,7 +75,7 @@
   }
 
   @if (tab() === 'usuarios') {
-    <div class="filters-row">
+    <div class="filters-row" data-tour="usuarios-filtros">
       <div class="search">
         <label class="search-label" for="buscar-usuario">Buscar usuario</label>
         <input
@@ -249,7 +253,7 @@
         </button>
       </div>
 
-      <div class="sheet">
+      <div class="sheet" data-tour="usuarios-tabla">
         <app-data-table
           variant="ledger"
           [density]="densidad()"
@@ -385,7 +389,7 @@
       </section>
     }
 
-    <div class="roles-layout">
+    <div class="roles-layout" data-tour="usuarios-roles-panel">
       <aside class="roles-sidebar" aria-label="Lista de roles">
         <h2 class="panel-heading">Roles disponibles</h2>
         <ul class="rol-list">

@@ -1,10 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
-import { etiquetaModo, fechaCorta } from '../../../core/mensajeria/mensajeria-token.helper';
-import { ComunicadoDto } from '../../../core/mensajeria/mensajeria.models';
+import { TourService } from '../../../core/tour/tour.service';
+import {
+  etiquetaModo,
+  fechaCorta,
+  reemplazarVariablesHtmlPreview,
+  reemplazarVariablesTexto,
+} from '../../../core/mensajeria/mensajeria-token.helper';
+import { ComunicadoArchivo, ComunicadoDto } from '../../../core/mensajeria/mensajeria.models';
 import { MensajeriaService } from '../../../core/mensajeria/mensajeria.service';
 import { AlertBanner } from '../../../shared/ui/alert-banner/alert-banner.component';
 import { Button } from '../../../shared/ui/button/button.component';
@@ -14,10 +21,13 @@ import {
   TableDensity,
   TableRow,
 } from '../../../shared/ui/data-table/data-table.component';
+import { Drawer } from '../../../shared/ui/drawer/drawer.component';
 import { Pagination } from '../../../shared/ui/pagination/pagination.component';
 import { RowFlag } from '../../../shared/ui/row-flag/row-flag.component';
 import { RowLink } from '../../../shared/ui/row-link/row-link.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { TourButton } from '../../../shared/ui/tour-button/tour-button.component';
+import { ComunicadoCartaComponent } from '../comunicado-carta/comunicado-carta.component';
 
 const COLUMNAS_BORRADORES: readonly TableColumn[] = [
   { key: 'asunto', header: 'Asunto' },
@@ -42,7 +52,10 @@ const DENSIDADES: readonly { id: TableDensity; label: string }[] = [
     RowLink,
     Pagination,
     Button,
+    Drawer,
     AlertBanner,
+    ComunicadoCartaComponent,
+    TourButton,
   ],
   templateUrl: './borradores-page.component.html',
   styleUrl: './borradores-page.component.scss',
@@ -50,8 +63,21 @@ const DENSIDADES: readonly { id: TableDensity; label: string }[] = [
 export class BorradoresPage {
   private readonly mensajeria = inject(MensajeriaService);
   private readonly toast = inject(ToastService);
+  private readonly sanitizer = inject(DomSanitizer);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly drawerOpen = signal(false);
+  readonly seleccionado = signal<ComunicadoDto | null>(null);
+
+  readonly previewSubject = computed(() =>
+    reemplazarVariablesTexto(this.seleccionado()?.asunto ?? '', {}),
+  );
+  readonly previewBodySafe = computed<SafeHtml>(() =>
+    this.sanitizer.bypassSecurityTrustHtml(
+      reemplazarVariablesHtmlPreview(this.seleccionado()?.contenido_html ?? '', {}),
+    ),
+  );
 
   readonly columnas = COLUMNAS_BORRADORES;
   readonly densidades = DENSIDADES;
@@ -94,8 +120,27 @@ export class BorradoresPage {
     () => `Página ${this.paginaActual()} de ${Math.max(1, this.totalPaginas())}`,
   );
 
+  private readonly tour = inject(TourService);
+
   constructor() {
+    const route = inject(ActivatedRoute);
+    const router = inject(Router);
+    let tourPendiente = route.snapshot.queryParamMap.get('tour');
+
     this.solicitar();
+
+    effect(() => {
+      if (!this.cargando() && tourPendiente === 'comunicados-borradores') {
+        tourPendiente = null;
+        void router.navigate([], {
+          relativeTo: route,
+          queryParams: { tour: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        setTimeout(() => this.iniciarTour(), 80);
+      }
+    });
 
     this.destroyRef.onDestroy(() => {
       if (this.searchTimer !== null) {
@@ -167,6 +212,40 @@ export class BorradoresPage {
     this.abrirBorrador(row);
   }
 
+  vistaPreviaBorrador(event: Event, row: TableRow): void {
+    event.stopPropagation();
+    const id = Number(row['id']);
+    const encontrado = this.borradores().find((b) => b.id === id) ?? null;
+    if (!encontrado) {
+      return;
+    }
+    this.seleccionado.set(encontrado);
+    this.drawerOpen.set(true);
+  }
+
+  modoTexto(item: ComunicadoDto): string {
+    return etiquetaModo(item.modo_destinatarios);
+  }
+
+  fechaCortaTexto(iso: string | null | undefined): string {
+    return fechaCorta(iso ?? null);
+  }
+
+  descargarArchivo(comunicadoId: number, archivo: ComunicadoArchivo): void {
+    this.mensajeria.descargarAdjunto(comunicadoId, archivo.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = archivo.nombre_original;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () =>
+        this.toast.show({ type: 'error', title: 'No se pudo descargar el archivo adjunto.' }),
+    });
+  }
+
   eliminarBorrador(event: Event, row: TableRow): void {
     event.stopPropagation();
     const id = Number(row['id']);
@@ -185,6 +264,10 @@ export class BorradoresPage {
           title: this.extraerMensaje(err, 'No se pudo eliminar el borrador.'),
         }),
       });
+  }
+
+  iniciarTour(): void {
+    this.tour.iniciar('comunicados-borradores');
   }
 
   nuevoCorreo(): void {

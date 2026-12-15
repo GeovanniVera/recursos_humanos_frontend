@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { Subject, Subscription, debounceTime, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { TourService } from '../../core/tour/tour.service';
 import {
   CATALOGO_ACCIONES_BITACORA,
   esAccionConocida,
@@ -35,6 +36,7 @@ import { DataTable, TableColumn, TableRow } from '../../shared/ui/data-table/dat
 import { PageHeader } from '../../shared/ui/page-header/page-header.component';
 import { Pagination } from '../../shared/ui/pagination/pagination.component';
 import { RowLink } from '../../shared/ui/row-link/row-link.component';
+import { TourButton } from '../../shared/ui/tour-button/tour-button.component';
 import { BitacoraDetalleDrawerComponent } from './bitacora-detalle-drawer.component';
 
 const RETRASO_BUSQUEDA = 300;
@@ -108,6 +110,7 @@ interface FallaDetalle {
     Pagination,
     RowLink,
     BitacoraDetalleDrawerComponent,
+    TourButton,
   ],
   templateUrl: './bitacora-page.component.html',
   styleUrl: './bitacora-page.component.scss',
@@ -118,6 +121,8 @@ export class BitacoraPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly tour = inject(TourService);
+  private tourPendiente = this.route.snapshot.queryParamMap.get('tour');
   private readonly destroyRef = inject(DestroyRef);
 
   readonly filtros = signal<FiltrosBitacora>({ ...FILTROS_VACIOS });
@@ -270,6 +275,19 @@ export class BitacoraPage {
       .pipe(debounceTime(RETRASO_BUSQUEDA), takeUntilDestroyed(this.destroyRef))
       .subscribe((termino) => this.aplicarTermino(termino));
 
+    effect(() => {
+      if (!this.cargando() && this.tourPendiente === 'bitacora') {
+        this.tourPendiente = null;
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { tour: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        setTimeout(() => this.iniciarTour(), 80);
+      }
+    });
+
     // Manejo de cuenta regresiva compartida 429
     effect(() => {
       const listado = this.falla();
@@ -309,6 +327,10 @@ export class BitacoraPage {
       .subscribe((params) => this.alCambiarUrl(params));
 
     this.cargar();
+  }
+
+  iniciarTour(): void {
+    this.tour.iniciar('bitacora');
   }
 
   private leerUrl(params: ParamMap): {

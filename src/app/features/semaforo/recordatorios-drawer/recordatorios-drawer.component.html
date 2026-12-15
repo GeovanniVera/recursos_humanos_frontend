@@ -149,9 +149,23 @@
             [badgeText]="previewBadge()"
             greeting="Hola Colaborador(a) de la Universidad Tecnológica de Nezahualcóyotl,"
             [subject]="previewSubject()"
-            [bodyHtml]="previewBodySafe()"
             noticeText="Por favor acude personalmente al Departamento de Recursos Humanos en horario laboral para proporcionar tus datos pendientes."
-          />
+          >
+            @for (parrafo of previewParrafos(); track $index) {
+              <p>{{ parrafo }}</p>
+            }
+
+            <div class="preview-faltantes-box">
+              <p class="preview-faltantes-title">
+                ESTADO DE TU EXPEDIENTE: {{ previewPorcentaje() }} completo ({{ previewFaltantes().length }} pendientes)
+              </p>
+              <ul class="preview-faltantes-list">
+                @for (item of previewFaltantes(); track item) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            </div>
+          </app-mail-preview>
         }
       </div>
     } @else {

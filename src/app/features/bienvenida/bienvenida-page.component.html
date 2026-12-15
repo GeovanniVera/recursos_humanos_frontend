@@ -1,0 +1,117 @@
+<section class="page">
+  <header class="hero">
+    <div class="hero-copy">
+      <p class="overline">Inicio · Recursos Humanos</p>
+      <h1 class="title">Bienvenido, {{ userName() }}</h1>
+      <p class="subtitle">
+        Rol activo: <span class="role-badge">{{ roleText() }}</span>
+      </p>
+    </div>
+
+    <div class="hero-actions">
+      <a class="manual-cta" appButtonSound="hi75-soft" routerLink="/manual">
+        <svg
+          class="cta-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 4h11a2 2 0 0 1 2 2v14H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+          <path d="M7 9h7M7 13h5" />
+          <path d="M18 8h2a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2h-1" />
+        </svg>
+        <span>Abrir manual del sistema</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="grid">
+    @if (temporada.temporadaEfectiva() === 'bday') {
+      <section class="card wide bday-card" aria-label="Felicitación de cumpleaños">
+        <div class="bday-inner">
+          <p class="bday-to">Para {{ userName() }}:</p>
+          <h2>¡Feliz cumpleaños!</h2>
+          <p class="bday-text">
+            Hoy queremos darte las gracias por tu trabajo y por ser parte de nuestra comunidad
+            universitaria. Que este nuevo año de vida llegue con salud, alegría y muchos buenos
+            momentos.
+          </p>
+          <p class="bday-sign">
+            Con aprecio,<br />
+            Rectoría y Recursos Humanos · Universidad Tecnológica de Nezahualcóyotl
+          </p>
+        </div>
+      </section>
+    }
+
+    <section
+      class="card hello-card"
+      [class.is-solo]="
+        !(
+          temporada.decoracionVisible() &&
+          temporada.diasRestantes() !== null &&
+          temporada.config().cuentaRegresiva
+        )
+      "
+    >
+      <h2 class="card-title">Saludo del día</h2>
+      <p class="hello-text">{{ temporada.config().saludo }}</p>
+
+      @if (temporada.temporadaEfectiva() === 'nov' && calaveritaActual()) {
+        <blockquote class="calaverita">{{ calaveritaActual() }}</blockquote>
+        <button type="button" class="secondary-btn" (click)="siguienteCalaverita()">
+          Otra calaverita
+        </button>
+      }
+    </section>
+
+    @if (
+      temporada.decoracionVisible() &&
+      temporada.diasRestantes() !== null &&
+      temporada.config().cuentaRegresiva;
+      as cd
+    ) {
+      <section class="card count-card">
+        <h2 class="card-title">{{ cd.titulo }}</h2>
+        <div class="count-row">
+          <strong class="count-number">{{ temporada.diasRestantes() }}</strong>
+          <span class="count-label">
+            {{ temporada.diasRestantes() === 1 ? 'día' : 'días' }} {{ cd.texto }}
+          </span>
+        </div>
+      </section>
+    }
+
+    <section class="card wide">
+      <div class="card-head">
+        <h2 class="card-title">Accesos rápidos</h2>
+        <span class="card-meta">{{ accesosPermitidos().length }} módulos habilitados</span>
+      </div>
+
+      @if (accesosPermitidos().length > 0) {
+        <div class="quick-grid">
+          @for (item of accesosPermitidos(); track item.ruta) {
+            <a class="quick-link" appButtonSound="hi75-soft" [routerLink]="item.ruta">
+              <div class="quick-link-top">
+                <strong class="quick-title">{{ item.titulo }}</strong>
+                @if (item.badge && item.badge() > 0) {
+                  <span class="quick-badge">{{ item.badge() }}</span>
+                }
+              </div>
+              <span class="quick-desc">{{ item.descripcion }}</span>
+            </a>
+          }
+        </div>
+      } @else {
+        <p class="empty-note">
+          Tu cuenta no tiene módulos operativos adicionales asignados; puedes consultar la guía del
+          sistema cuando lo necesites.
+        </p>
+      }
+    </section>
+  </div>
+</section>

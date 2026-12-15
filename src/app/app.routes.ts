@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { environment } from '../environments/environment';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
+import { permisoGuard } from './core/auth/permiso.guard';
 import { ESTATUS_INICIAL, TITULO_ESTATUS } from './core/empleados/estatus-ui';
 import { AppShell } from './layout/app-shell/app-shell.component';
 
@@ -31,15 +32,42 @@ export const routes: Routes = [
       import('./features/auth/login-page/login-page.component').then((m) => m.LoginPage),
   },
   {
+    path: 'verificar/:token',
+    data: { breadcrumb: 'Validación y Formato Único' },
+    loadComponent: () =>
+      import('./features/verificar-qr/verificar-qr-page.component').then(
+        (m) => m.VerificarQrPage,
+      ),
+  },
+  {
     path: '',
     component: AppShell,
     canActivate: [authGuard],
     children: [
       {
         path: '',
-        data: { breadcrumb: 'Panel general' },
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Panel general',
+          permisos: ['dashboard.ver'],
+          permisoRedirect: '/bienvenida',
+        },
         loadComponent: () =>
           import('./features/dashboard/dashboard-page.component').then((m) => m.DashboardPage),
+      },
+      {
+        path: 'bienvenida',
+        data: { breadcrumb: 'Bienvenida' },
+        loadComponent: () =>
+          import('./features/bienvenida/bienvenida-page.component').then(
+            (m) => m.BienvenidaPage,
+          ),
+      },
+      {
+        path: 'manual',
+        data: { breadcrumb: 'Manual del sistema' },
+        loadComponent: () =>
+          import('./features/manual/manual-page.component').then((m) => m.ManualPage),
       },
       // Legacy post-login landing routes returned by older backend module maps.
       { path: 'admin', pathMatch: 'full', redirectTo: '' },
@@ -47,12 +75,14 @@ export const routes: Routes = [
       { path: 'circulares', pathMatch: 'full', redirectTo: '' },
       {
         path: 'empleados',
+        canActivate: [permisoGuard],
         // The listing is the whole branch: every status lives in one screen with
         // its tabs, so there is no index above it and no `/baja` beside it. The
         // last step of the trail follows the pressed tab.
         data: {
           breadcrumb: TITULO_ESTATUS[ESTATUS_INICIAL],
           breadcrumbByEstatus: TITULO_ESTATUS,
+          permisos: ['empleados.ver'],
         },
         loadComponent: () =>
           import('./features/empleados/empleados-page.component').then((m) => m.EmpleadosPage),
@@ -67,13 +97,21 @@ export const routes: Routes = [
       { path: 'empleados/:id/editar', pathMatch: 'full', redirectTo: 'empleados' },
       {
         path: 'semaforo-documentos',
-        data: { breadcrumb: 'Semáforo de Completitud' },
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Semáforo de Completitud',
+          permisos: ['empleados.ver_semaforo'],
+        },
         loadComponent: () =>
           import('./features/semaforo/semaforo-page.component').then((m) => m.SemaforoPage),
       },
       {
         path: 'mensajeria',
-        data: { breadcrumb: 'Correos masivos' },
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Correos masivos',
+          permisos: ['comunicados.crear', 'comunicados.ver'],
+        },
         loadComponent: () =>
           import('./features/mensajeria/mensajeria-page.component').then(
             (m) => m.MensajeriaPage,
@@ -81,7 +119,11 @@ export const routes: Routes = [
       },
       {
         path: 'mensajeria/autorizaciones',
-        data: { breadcrumb: 'Autorizaciones' },
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Autorizaciones',
+          permisos: ['comunicados.autorizar', 'comunicados.enviar'],
+        },
         loadComponent: () =>
           import('./features/mensajeria/autorizaciones-page/autorizaciones-page.component').then(
             (m) => m.AutorizacionesPage,
@@ -89,7 +131,11 @@ export const routes: Routes = [
       },
       {
         path: 'mensajeria/borradores',
-        data: { breadcrumb: 'Borradores' },
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Borradores',
+          permisos: ['comunicados.crear', 'comunicados.ver'],
+        },
         loadComponent: () =>
           import('./features/mensajeria/borradores-page/borradores-page.component').then(
             (m) => m.BorradoresPage,
@@ -97,7 +143,11 @@ export const routes: Routes = [
       },
       {
         path: 'mensajeria/historial',
-        data: { breadcrumb: 'Historial de envíos' },
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Historial de envíos',
+          permisos: ['comunicados.ver'],
+        },
         loadComponent: () =>
           import('./features/mensajeria/historial-page/historial-page.component').then(
             (m) => m.HistorialEnviosPage,
@@ -105,17 +155,75 @@ export const routes: Routes = [
       },
       {
         path: 'admin/catalogos',
+        canActivate: [permisoGuard],
         // One flat route instead of an `admin` branch with its own breadcrumb:
         // the trail the product asked for is a single step, `Catálogos`.
-        data: { breadcrumb: 'Catálogos' },
+        data: {
+          breadcrumb: 'Catálogos',
+          permisos: ['catalogos.ver'],
+        },
         loadComponent: () =>
           import('./features/admin/catalogos/catalogos-page.component').then(
             (m) => m.CatalogosPage,
           ),
       },
+      { path: 'admin/reglas', pathMatch: 'full', redirectTo: 'admin/reglas-rit' },
+      {
+        path: 'admin/reglas-rit',
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Reglas RIT',
+          permisos: ['reglas.ver'],
+        },
+        loadComponent: () =>
+          import('./features/reglas-config/reglas-rit-page.component').then(
+            (m) => m.ReglasRitPage,
+          ),
+      },
+      {
+        path: 'admin/reglas-dias-economicos',
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Parámetros Días Económicos',
+          permisos: ['reglas.ver'],
+        },
+        loadComponent: () =>
+          import('./features/reglas-config/reglas-dias-page.component').then(
+            (m) => m.ReglasDiasPage,
+          ),
+      },
+      {
+        path: 'operacion/justificaciones',
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Bandeja de Justificaciones',
+          permisos: ['justificaciones.ver'],
+        },
+        loadComponent: () =>
+          import('./features/operacion/justificaciones/rh-justificaciones-page.component').then(
+            (m) => m.RhJustificacionesPage,
+          ),
+      },
+      {
+        path: 'operacion/dias-economicos',
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Días Económicos',
+          permisos: ['dias_economicos.ver'],
+        },
+        loadComponent: () =>
+          import('./features/operacion/dias-economicos/rh-dias-economicos-page.component').then(
+            (m) => m.RhDiasEconomicosPage,
+          ),
+      },
       {
         path: 'admin/usuarios',
-        data: { breadcrumb: 'Usuarios y roles' },
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Usuarios y roles',
+          permisos: ['usuarios.ver', 'roles.gestionar'],
+          rolesFallback: ['SUPER_ADMIN', 'SISTEMAS'],
+        },
         loadComponent: () =>
           import('./features/admin/usuarios/usuarios-page.component').then(
             (m) => m.UsuariosPage,
@@ -123,7 +231,12 @@ export const routes: Routes = [
       },
       {
         path: 'bitacora',
-        data: { breadcrumb: 'Bitácora' },
+        canActivate: [permisoGuard],
+        data: {
+          breadcrumb: 'Bitácora',
+          permisos: ['bitacora.consultar'],
+          rolesFallback: ['SUPER_ADMIN', 'SISTEMAS'],
+        },
         loadComponent: () =>
           import('./features/bitacora/bitacora-page.component').then((m) => m.BitacoraPage),
       },

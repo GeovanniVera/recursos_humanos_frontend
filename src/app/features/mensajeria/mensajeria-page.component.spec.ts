@@ -99,6 +99,9 @@ describe('MensajeriaPage', () => {
           useValue: {
             sesion: sesionSignal.asReadonly(),
             rol: () => sesionSignal()?.rol ?? null,
+            permisos: () => new Set(sesionSignal()?.permisos ?? []),
+            tienePermiso: (clave: string) =>
+              (sesionSignal()?.permisos ?? []).includes(clave),
           },
         },
       ],
@@ -140,6 +143,7 @@ describe('MensajeriaPage', () => {
       empleado_id: 10,
       nombre: 'Sistemas UTN',
       rol: 'SISTEMAS',
+      permisos: ['comunicados.autorizar'],
     });
     fixture.detectChanges();
 

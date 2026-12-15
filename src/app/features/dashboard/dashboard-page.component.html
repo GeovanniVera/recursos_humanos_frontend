@@ -9,9 +9,20 @@
       </p>
     </div>
 
-    <app-button variant="secondary" [disabled]="loading()" (click)="cargar()">
-      Actualizar
-    </app-button>
+    <div class="head-actions">
+      @if (analitica() !== null) {
+        <app-tour-button (tourClick)="iniciarTour()" />
+      }
+
+      <app-button
+        variant="secondary"
+        data-tour="dashboard-refresh"
+        [disabled]="loading()"
+        (click)="cargar()"
+      >
+        Actualizar
+      </app-button>
+    </div>
   </header>
 
   @if (error(); as fallo) {
@@ -50,6 +61,7 @@
         class="tabs"
         role="tablist"
         aria-label="Vistas analíticas"
+        data-tour="dashboard-tabs"
         (keydown)="alNavegarTabs($event)"
       >
         <button
@@ -104,7 +116,7 @@
       <div class="sheet">
         @switch (tabActiva()) {
           @case ('plantilla') {
-            <div class="mini-kpis">
+            <div class="mini-kpis" data-tour="dashboard-kpis">
               <div class="mini-kpi">
                 <span class="mini-label">Activos</span>
                 <strong class="mini-val">{{ valorActivos() }}</strong>

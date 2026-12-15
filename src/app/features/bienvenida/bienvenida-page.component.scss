@@ -1,0 +1,297 @@
+@use '../../../styles/breakpoints' as bp;
+
+:host {
+  display: block;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: 100%;
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.overline {
+  margin-bottom: var(--space-1);
+  color: var(--color-text-muted);
+  font: var(--text-overline);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+}
+
+.title {
+  color: var(--color-text-primary);
+  font: var(--text-display);
+}
+
+.subtitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
+  font: var(--text-body-sm);
+}
+
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--color-border-hairline);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.manual-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-action-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-action-primary);
+  color: var(--color-action-on-primary);
+  font: var(--text-nav-branch);
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+
+.manual-cta:hover {
+  transform: translateY(-1px);
+}
+
+.cta-icon {
+  width: var(--space-5);
+  height: var(--space-5);
+  flex: none;
+}
+
+.secondary-btn {
+  margin-top: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--border-strong, var(--color-border-hairline));
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle, var(--color-surface-card));
+  color: var(--color-text-primary);
+  font: var(--text-body-sm);
+  cursor: pointer;
+}
+
+.secondary-btn:hover {
+  border-color: var(--color-accent);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.card {
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.card.wide {
+  grid-column: 1 / -1;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.card-title {
+  margin-bottom: var(--space-3);
+  color: var(--color-text-primary);
+  font: var(--text-h2);
+}
+
+.card-head .card-title {
+  margin-bottom: 0;
+}
+
+.card-meta {
+  color: var(--color-text-muted);
+  font: var(--text-body-sm);
+}
+
+.hello-card {
+  grid-column: span 2;
+  border-left: 5px solid var(--season-a);
+}
+
+.hello-card.is-solo {
+  grid-column: 1 / -1;
+}
+
+.hello-text {
+  color: var(--color-text-primary);
+  font: var(--text-h3);
+  line-height: 1.5;
+}
+
+.calaverita {
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-3);
+  border-left: 2px dashed var(--season-b);
+  color: var(--color-text-secondary);
+  font: var(--text-body-sm);
+  white-space: pre-line;
+}
+
+.secondary-btn {
+  margin-top: var(--space-3);
+}
+
+.count-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.count-number {
+  color: var(--season-c);
+  font: var(--text-display);
+  line-height: 1;
+}
+
+.count-label {
+  color: var(--color-text-secondary);
+  font: var(--text-body);
+}
+
+.bday-card {
+  padding: var(--space-3);
+  border: 0;
+  background: var(--season-bday-stripe);
+}
+
+.bday-inner {
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+}
+
+.bday-to {
+  color: var(--color-text-muted);
+  font: var(--text-body-sm);
+}
+
+.bday-inner h2 {
+  margin: var(--space-1) 0 var(--space-2);
+  color: var(--season-a);
+  font: var(--text-display);
+}
+
+.bday-text {
+  max-width: 64ch;
+  color: var(--color-text-primary);
+  font: var(--text-body);
+}
+
+.bday-sign {
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+  font: var(--text-body-sm);
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+.quick-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--border-strong, var(--color-border-hairline));
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle, var(--color-surface-card));
+  color: var(--color-text-primary);
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--motion-fast) var(--motion-ease),
+    background var(--motion-fast) var(--motion-ease),
+    transform var(--motion-fast) var(--motion-ease);
+}
+
+.quick-link:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-card);
+  transform: translateY(-1px);
+}
+
+.quick-link-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.quick-title {
+  font: var(--text-nav-branch);
+}
+
+.quick-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-action-primary);
+  color: var(--color-action-on-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.quick-desc {
+  color: var(--color-text-secondary);
+  font: var(--text-body-sm);
+}
+
+.empty-note {
+  color: var(--color-text-secondary);
+  font: var(--text-body-sm);
+}
+
+@include bp.down(bp.$bp-md) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hello-card {
+    grid-column: 1 / -1;
+  }
+}
+
+@include bp.down(bp.$bp-sm) {
+  .page {
+    gap: var(--space-4);
+  }
+}

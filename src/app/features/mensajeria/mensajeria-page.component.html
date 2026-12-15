@@ -4,6 +4,7 @@
       subtitle="Redacta comunicados oficiales personalizados para el personal activo, adjunta archivos y envía a autorización o dispersión directa." />
 
     <div class="top-actions">
+      <app-tour-button (tourClick)="iniciarTour()" />
       @if (comunicadoId() !== null) {
       <app-button variant="ghost" size="sm" (click)="nuevoBorradorLimpio()">
         Nuevo correo
@@ -30,7 +31,7 @@
   <div class="compose-grid">
     <div class="compose-main">
       <!-- 01. Redacción -->
-      <section class="panel-card">
+      <section class="panel-card" data-tour="mensajeria-redaccion">
         <div class="panel-head">
           <span class="step-badge">01</span>
           <div>
@@ -89,7 +90,7 @@
       </section>
 
       <!-- 02. Archivos e imágenes adjuntas -->
-      <section class="panel-card">
+      <section class="panel-card" data-tour="mensajeria-adjuntos">
         <div class="panel-head">
           <span class="step-badge">02</span>
           <div>
@@ -176,7 +177,7 @@
 
     <!-- Columna derecha: Destinatarios y Acciones -->
     <aside class="compose-side">
-      <section class="panel-card">
+      <section class="panel-card" data-tour="mensajeria-destinatarios">
         <div class="panel-head">
           <span class="step-badge">03</span>
           <div>
@@ -418,7 +419,7 @@
           {{ esAutorizador() ? 'Enviar Comunicado' : 'Pedir Autorización' }}
         </app-button>
 
-        <div class="secondary-actions">
+        <div class="secondary-actions" data-tour="mensajeria-acciones">
           <app-button variant="secondary" size="sm" (click)="abrirVistaPrevia()">
             Vista previa
           </app-button>

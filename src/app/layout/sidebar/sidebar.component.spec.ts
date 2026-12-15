@@ -102,7 +102,31 @@ function settle(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-async function createSidebar(): Promise<ComponentFixture<Sidebar>> {
+const PERMISOS_BASE: readonly string[] = [
+  'dashboard.ver',
+  'empleados.ver',
+  'empleados.ver_semaforo',
+  'comunicados.crear',
+  'comunicados.autorizar',
+  'comunicados.ver',
+  'catalogos.ver',
+];
+
+function setSesionConPermisos(permisos: readonly string[] = PERMISOS_BASE): void {
+  const auth = TestBed.inject(AuthService);
+  (auth as unknown as { _sesion: { set: (v: unknown) => void } })._sesion.set({
+    usuario_id: 1,
+    empleado_id: 10,
+    nombre: 'Admin UTN',
+    rol: 'ADMIN',
+    permisos,
+  });
+}
+
+async function createSidebar(permisos: readonly string[] | null = PERMISOS_BASE): Promise<ComponentFixture<Sidebar>> {
+  if (permisos !== null) {
+    setSesionConPermisos(permisos);
+  }
   const fixture = TestBed.createComponent(Sidebar);
   await fixture.whenStable();
   return fixture;
@@ -124,6 +148,7 @@ describe('Sidebar', () => {
 
   afterEach(() => {
     try {
+      httpMock.match((req) => req.url.includes('/mensajeria/comunicados') || req.url.includes('/notificaciones'));
       httpMock.verify();
     } finally {
       TestBed.resetTestingModule();
@@ -134,26 +159,34 @@ describe('Sidebar', () => {
     const fixture = await createSidebar();
     const links = navAnchors(fixture);
 
-    // One link per screen: the employees branch is no longer a branch, because
-    // every status lives in the same listing.
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/bienvenida',
+      '/manual',
       '/',
-      '/empleados',
-      '/semaforo-documentos',
-      '/admin/catalogos',
       '/ajustes',
     ]);
-    expect(links[0].textContent).toContain('Dashboard');
-    expect(links[1].textContent?.trim()).toBe('Empleados');
-    // The product owner's spelling, verbatim: no accent on `Semaforo`.
-    expect(links[2].textContent?.trim()).toBe('Semáforo de documentos');
+    expect(links[0].textContent?.trim()).toBe('Bienvenida');
+    expect(links[1].textContent?.trim()).toBe('Manual');
+    expect(links[2].textContent).toContain('Dashboard');
+    expect(links[3].textContent?.trim()).toBe('Ajustes');
 
-    const comunicadosBtn = host(fixture).querySelector<HTMLButtonElement>('#sidebar-nav button.is-branch');
-    expect(comunicadosBtn?.textContent?.trim()).toBe('Comunicados');
-    comunicadosBtn?.click();
+    const branches = Array.from(
+      host(fixture).querySelectorAll<HTMLButtonElement>('#sidebar-nav button.is-branch'),
+    );
+    expect(branches.map((b) => b.textContent?.trim())).toEqual([
+      'Personal',
+      'Comunicados',
+      'Normatividad',
+    ]);
+
+    for (const branch of branches) {
+      branch.click();
+    }
     await fixture.whenStable();
 
     expect(navAnchors(fixture).map((link) => link.getAttribute('href'))).toEqual([
+      '/bienvenida',
+      '/manual',
       '/',
       '/empleados',
       '/semaforo-documentos',
@@ -179,6 +212,8 @@ describe('Sidebar', () => {
     // `Sistema` is the configuration drawer and sinks to the foot of the sheet.
     const sistema = host(fixture).querySelector<HTMLElement>('.section.is-system');
     expect(sistema).not.toBeNull();
+    sistema!.querySelector<HTMLButtonElement>('button.is-branch')?.click();
+    await fixture.whenStable();
     expect(Array.from(sistema!.querySelectorAll('a')).map((link) => link.getAttribute('href'))).toEqual(
       ['/admin/catalogos', '/ajustes'],
     );
@@ -272,28 +307,29 @@ describe('Sidebar', () => {
     await fixture.whenStable();
 
     const links = navAnchors(fixture);
-    // All five are links now: nothing in the rail nests a list any more.
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/bienvenida',
+      '/manual',
       '/',
-      '/empleados',
-      '/semaforo-documentos',
-      '/admin/catalogos',
       '/ajustes',
     ]);
 
-    const comunicadosRailBtn = host(fixture).querySelector<HTMLButtonElement>('#sidebar-nav button.is-branch');
+    const comunicadosRailBtn = host(fixture).querySelector<HTMLButtonElement>(
+      '#sidebar-nav button[data-tooltip-key="comunicados"]',
+    );
     comunicadosRailBtn?.click();
     await fixture.whenStable();
     expect(host(fixture).querySelector('#rail-submenu-comunicados')).not.toBeNull();
 
-    const empleados = links[1];
-    expect(empleados.getAttribute('aria-label')).toBe('Empleados');
-    expect(empleados.getAttribute('title')).toBe('Empleados');
-    expect(host(fixture).querySelector('#rail-submenu-empleados')).toBeNull();
+    const personalRailBtn = host(fixture).querySelector<HTMLButtonElement>(
+      '#sidebar-nav button[data-tooltip-key="personal"]',
+    );
+    expect(personalRailBtn?.getAttribute('aria-label')).toBe('Personal');
+    expect(personalRailBtn?.getAttribute('title')).toBe('Personal');
   });
 
   it('closes the credential card over the footer, with the readable role and the exit', async () => {
-    const fixture = await createSidebar();
+    const fixture = await createSidebar(null);
     const panel = footer(fixture);
 
     // The card is not another destination: no navigation inside the footer.
@@ -307,16 +343,16 @@ describe('Sidebar', () => {
     expect(panel.querySelector('a[href="/login"]')).toBeNull();
   });
 
-  it('offers the catalogs to every session, in the system group', async () => {
+  it('shows catalogs and audit log strictly according to session permissions', async () => {
     const fixture = await createSidebar();
     const auth = TestBed.inject(AuthService);
 
-    /** Loads a session with one role, the way the shell does on entry. */
-    async function conRol(rol: string): Promise<void> {
+    /** Loads a session with role + permissions, the way the shell does on entry. */
+    async function conRol(rol: string, permisos: readonly string[]): Promise<void> {
       auth.cargarSesion().subscribe();
       httpMock
         .expectOne((candidate) => candidate.url.endsWith('/auth/sesion'))
-        .flush({ usuario_id: 1, empleado_id: 9, nombre: 'Ana Martínez', rol });
+        .flush({ usuario_id: 1, empleado_id: 9, nombre: 'Ana Martínez', rol, permisos });
       await fixture.whenStable();
       for (const req of httpMock.match((r) => r.url.endsWith('/mensajeria/comunicados'))) {
         req.flush({
@@ -327,41 +363,49 @@ describe('Sidebar', () => {
       }
     }
 
-    // The entry is not gated: the module was impossible to find, and the backend
-    // is the one that refuses a role without `E-13`. The screen explains the 403.
+    host(fixture).querySelector<HTMLButtonElement>('button[data-tooltip-key="normatividad"]')?.click();
+    await fixture.whenStable();
+
     const entrada = host(fixture).querySelector<HTMLAnchorElement>('a[href="/admin/catalogos"]');
     expect(entrada?.textContent).toContain('Catálogos');
-    expect(host(fixture).querySelector('a[href="/bitacora"]')).toBeNull();
+    expect(host(fixture).querySelector('button[data-tooltip-key="seguridad"]')).toBeNull();
 
-    await conRol('SECRETARIA');
+    await conRol('SECRETARIA', ['catalogos.ver']);
     expect(host(fixture).querySelector('a[href="/admin/catalogos"]')).not.toBeNull();
-    expect(host(fixture).querySelector('a[href="/bitacora"]')).toBeNull();
+    expect(host(fixture).querySelector('button[data-tooltip-key="seguridad"]')).toBeNull();
 
-    await conRol('SUPER_ADMIN');
+    await conRol('SUPER_ADMIN', ['catalogos.ver', 'bitacora.consultar']);
+    host(fixture).querySelector<HTMLButtonElement>('button[data-tooltip-key="seguridad"]')?.click();
+    await fixture.whenStable();
     expect(host(fixture).querySelector('a[href="/admin/catalogos"]')).not.toBeNull();
     expect(host(fixture).querySelector('a[href="/bitacora"]')).not.toBeNull();
 
-    await conRol('SISTEMAS');
+    await conRol('SISTEMAS', ['catalogos.ver', 'bitacora.consultar']);
     expect(host(fixture).querySelector('a[href="/bitacora"]')).not.toBeNull();
 
-    await conRol('ADMIN');
-    expect(host(fixture).querySelector('a[href="/bitacora"]')).toBeNull();
+    await conRol('ADMIN', ['catalogos.ver']);
+    expect(host(fixture).querySelector('button[data-tooltip-key="seguridad"]')).toBeNull();
 
-    await conRol('SECRETARIA_CIRCULARES');
+    await conRol('SECRETARIA_CIRCULARES', ['comunicados.crear']);
+    expect(host(fixture).querySelector('a[href="/admin/catalogos"]')).toBeNull();
     expect(host(fixture).querySelector('a[href="/bitacora"]')).toBeNull();
 
     // The rail keeps an accessible name, since the label leaves the tree.
-    await conRol('SUPER_ADMIN');
+    await conRol('SUPER_ADMIN', ['catalogos.ver', 'bitacora.consultar']);
     TestBed.inject(SidebarStateService).setCollapsed(true);
     await fixture.whenStable();
 
-    const railCatalogos = host(fixture).querySelector<HTMLAnchorElement>('a[href="/admin/catalogos"]');
-    expect(railCatalogos?.getAttribute('aria-label')).toBe('Catálogos');
-    expect(railCatalogos?.getAttribute('title')).toBe('Catálogos');
+    const railNormatividad = host(fixture).querySelector<HTMLButtonElement>(
+      'button[data-tooltip-key="normatividad"]',
+    );
+    expect(railNormatividad?.getAttribute('aria-label')).toBe('Normatividad');
+    expect(railNormatividad?.getAttribute('title')).toBe('Normatividad');
 
-    const railBitacora = host(fixture).querySelector<HTMLAnchorElement>('a[href="/bitacora"]');
-    expect(railBitacora?.getAttribute('aria-label')).toBe('Bitácora');
-    expect(railBitacora?.getAttribute('title')).toBe('Bitácora');
+    const railSeguridad = host(fixture).querySelector<HTMLButtonElement>(
+      'button[data-tooltip-key="seguridad"]',
+    );
+    expect(railSeguridad?.getAttribute('aria-label')).toBe('Seguridad');
+    expect(railSeguridad?.getAttribute('title')).toBe('Seguridad');
   });
 
   it('renders the role code as its readable label, and falls back for an unknown one', async () => {
@@ -394,7 +438,7 @@ describe('Sidebar', () => {
   });
 
   it('asks for confirmation before closing the session, and only then calls the service', async () => {
-    const fixture = await createSidebar();
+    const fixture = await createSidebar(null);
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
@@ -453,7 +497,7 @@ describe('Sidebar', () => {
   });
 
   it('keeps the sign-out reachable in the rail, as an icon-only button', async () => {
-    const fixture = await createSidebar();
+    const fixture = await createSidebar(null);
     TestBed.inject(SidebarStateService).setCollapsed(true);
     await fixture.whenStable();
 
@@ -470,7 +514,7 @@ describe('Sidebar', () => {
   });
 
   it('falls back to the placeholder identity when no session is loaded', async () => {
-    const fixture = await createSidebar();
+    const fixture = await createSidebar(null);
 
     expect(host(fixture).textContent).toContain('Nombre Apellido');
     expect(host(fixture).textContent).toContain('Administrador');
@@ -493,29 +537,31 @@ describe('Sidebar', () => {
     state.setCollapsed(true);
     await fixture.whenStable();
 
-    const catalogos = host(fixture).querySelector<HTMLAnchorElement>('a[href="/admin/catalogos"]');
-    expect(catalogos).not.toBeNull();
+    const normatividad = host(fixture).querySelector<HTMLButtonElement>(
+      'button[data-tooltip-key="normatividad"]',
+    );
+    expect(normatividad).not.toBeNull();
 
     // Hover in 76px rail mode displays a host-level role="tooltip" linked via aria-describedby.
-    catalogos?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    normatividad?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     await fixture.whenStable();
 
     const tooltip = host(fixture).querySelector<HTMLElement>('.rail-tooltip[role="tooltip"]');
-    expect(tooltip?.textContent?.trim()).toBe('Catálogos');
-    expect(catalogos?.getAttribute('aria-describedby')).toBe('sidebar-rail-tooltip');
+    expect(tooltip?.textContent?.trim()).toBe('Normatividad');
+    expect(normatividad?.getAttribute('aria-describedby')).toBe('sidebar-rail-tooltip');
 
     // Escape dismisses the tooltip cleanly.
     host(fixture).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await fixture.whenStable();
     expect(host(fixture).querySelector('.rail-tooltip')).toBeNull();
-    expect(catalogos?.getAttribute('aria-describedby')).toBeNull();
+    expect(normatividad?.getAttribute('aria-describedby')).toBeNull();
 
     // Keyboard focus-visible displays tooltip too.
-    if (catalogos) {
-      vi.spyOn(catalogos, 'matches').mockReturnValue(true);
-      catalogos.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    if (normatividad) {
+      vi.spyOn(normatividad, 'matches').mockReturnValue(true);
+      normatividad.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       await fixture.whenStable();
-      expect(host(fixture).querySelector('.rail-tooltip')?.textContent?.trim()).toBe('Catálogos');
+      expect(host(fixture).querySelector('.rail-tooltip')?.textContent?.trim()).toBe('Normatividad');
     }
 
     // Expanding the sidebar clears the tooltip immediately.
@@ -551,17 +597,16 @@ describe('Sidebar', () => {
       const tabletFixture = await createSidebar();
       expect(host(tabletFixture).classList.contains('is-collapsed')).toBe(true);
       expect(host(tabletFixture).querySelector('.toggle')).toBeNull();
-      // The rail keeps the same destinations as links, with an accessible name.
+      // The rail keeps direct links and branch buttons, with accessible names.
       expect(
         navAnchors(tabletFixture).map((link) => link.getAttribute('href')),
-      ).toEqual([
-        '/',
-        '/empleados',
-        '/semaforo-documentos',
-        '/admin/catalogos',
-        '/ajustes',
-      ]);
-      expect(navAnchors(tabletFixture)[1].getAttribute('aria-label')).toBe('Empleados');
+      ).toEqual(['/bienvenida', '/manual', '/', '/ajustes']);
+      expect(navAnchors(tabletFixture)[3].getAttribute('aria-label')).toBe('Ajustes');
+      expect(
+        host(tabletFixture)
+          .querySelector<HTMLButtonElement>('button[data-tooltip-key="personal"]')
+          ?.getAttribute('aria-label'),
+      ).toBe('Personal');
       expect(localStorage.getItem('utn-rh.sidebar-collapsed')).toBe('false');
 
       mode = 'mobile';
@@ -600,7 +645,7 @@ describe('Sidebar', () => {
 
   it('muestra contadores de autorizaciones pendientes y borradores al cargar la sesión', async () => {
     const auth = TestBed.inject(AuthService);
-    const fixture = await createSidebar();
+    const fixture = await createSidebar(null);
 
     auth.cargarSesion().subscribe();
     httpMock
@@ -610,6 +655,7 @@ describe('Sidebar', () => {
         empleado_id: 10,
         nombre: 'Admin UTN',
         rol: 'SUPER_ADMIN',
+        permisos: ['comunicados.crear', 'comunicados.autorizar', 'comunicados.ver'],
       });
     await fixture.whenStable();
 
@@ -637,5 +683,26 @@ describe('Sidebar', () => {
     );
     expect(autLink?.querySelector('.nav-badge')?.textContent?.trim()).toBe('4');
     expect(borLink?.querySelector('.nav-badge')?.textContent?.trim()).toBe('3');
+  });
+
+  it('oculta módulos y submenús cuando la sesión no tiene permisos', async () => {
+    const fixture = await createSidebar(['comunicados.crear']);
+
+    expect(navAnchors(fixture).map((link) => link.getAttribute('href'))).toEqual([
+      '/bienvenida',
+      '/manual',
+      '/ajustes',
+    ]);
+
+    host(fixture).querySelector<HTMLButtonElement>('#sidebar-nav button.is-branch')?.click();
+    await fixture.whenStable();
+
+    expect(navAnchors(fixture).map((link) => link.getAttribute('href'))).toEqual([
+      '/bienvenida',
+      '/manual',
+      '/mensajeria',
+      '/mensajeria/borradores',
+      '/ajustes',
+    ]);
   });
 });

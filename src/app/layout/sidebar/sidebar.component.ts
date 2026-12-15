@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -16,7 +17,9 @@ import { filter, finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { SidebarStateService } from '../../core/layout/sidebar-state.service';
 import { MensajeriaService } from '../../core/mensajeria/mensajeria.service';
+import { NotificacionesService } from '../../core/mensajeria/notificaciones.service';
 import { BrandLogos } from '../../shared/ui/brand-logos/brand-logos.component';
+import { ButtonSoundDirective } from '../../shared/ui/button-sound/button-sound.directive';
 import { SidebarCredentialCard } from './credential-card/credential-card.component';
 import { roleLabel } from './role-label';
 
@@ -52,9 +55,35 @@ export interface RailTooltipState {
   left: number;
 }
 
+export type GrupoSubmenuId =
+  | 'personal'
+  | 'comunicados'
+  | 'solicitudes'
+  | 'normatividad'
+  | 'seguridad';
+
+const PREFIJOS_POR_GRUPO: Record<GrupoSubmenuId, readonly string[]> = {
+  personal: ['/empleados', '/semaforo-documentos'],
+  comunicados: ['/mensajeria'],
+  solicitudes: ['/operacion/justificaciones', '/operacion/dias-economicos'],
+  normatividad: ['/admin/catalogos', '/admin/reglas-rit', '/admin/reglas-dias-economicos'],
+  seguridad: ['/bitacora', '/admin/usuarios'],
+};
+
+function coincideGrupo(url: string, id: GrupoSubmenuId): boolean {
+  return PREFIJOS_POR_GRUPO[id].some((prefijo) => url.startsWith(prefijo));
+}
+
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterLink, RouterLinkActive, BrandLogos, SidebarCredentialCard],
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    RouterLinkActive,
+    BrandLogos,
+    ButtonSoundDirective,
+    SidebarCredentialCard,
+  ],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss',
   host: {
@@ -76,6 +105,7 @@ export class Sidebar {
   private readonly router = inject(Router);
   private readonly sidebarState = inject(SidebarStateService);
   private readonly mensajeria = inject(MensajeriaService);
+  private readonly notificaciones = inject(NotificacionesService);
   private readonly elementRef = inject(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -100,11 +130,17 @@ export class Sidebar {
   /** Accessible tooltip state shown next to the 76px collapsed rail. */
   readonly railTooltip = signal<RailTooltipState | null>(null);
 
-  /** Whether the Comunicados branch submenu is open in expanded mode. */
-  readonly comunicadosOpen = signal(this.router.url.startsWith('/mensajeria'));
+  /** Submenús abiertos en modo expandido. */
+  readonly openGroups = signal<Record<GrupoSubmenuId, boolean>>({
+    personal: coincideGrupo(this.router.url, 'personal'),
+    comunicados: coincideGrupo(this.router.url, 'comunicados'),
+    solicitudes: coincideGrupo(this.router.url, 'solicitudes'),
+    normatividad: coincideGrupo(this.router.url, 'normatividad'),
+    seguridad: coincideGrupo(this.router.url, 'seguridad'),
+  });
 
-  /** Floating submenu coordinates when the rail is collapsed and Comunicados is clicked. */
-  readonly railSubmenuPos = signal<{ top: number; left: number } | null>(null);
+  /** Submenú flotante activo cuando el sidebar está colapsado en rail. */
+  readonly railSubmenu = signal<{ id: GrupoSubmenuId; top: number; left: number } | null>(null);
 
   /** Contadores para mostrar en los enlaces de Autorizaciones y Borradores. */
   readonly pendientesCount = computed(() => this.mensajeria.conteos().pendientes);
@@ -132,20 +168,35 @@ export class Sidebar {
       if (!sesion) {
         this.lastSessionUserId = null;
         this.mensajeria.limpiarConteos();
+        this.notificaciones.detener();
         return;
       }
       if (this.lastSessionUserId !== sesion.usuario_id) {
         this.lastSessionUserId = sesion.usuario_id;
         this.mensajeria.refrescarConteos();
+        if (this.puedeRecibirAlertasComunicados()) {
+          this.notificaciones.iniciar(sesion.usuario_id);
+        } else {
+          this.notificaciones.detener();
+        }
       }
     });
     this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe((event) => {
-        if (event.urlAfterRedirects.startsWith('/mensajeria')) {
-          this.comunicadosOpen.set(true);
-        }
-        this.railSubmenuPos.set(null);
+        const url = event.urlAfterRedirects;
+        this.openGroups.update((prev) => {
+          const next = { ...prev };
+          let changed = false;
+          for (const id of Object.keys(PREFIJOS_POR_GRUPO) as GrupoSubmenuId[]) {
+            if (coincideGrupo(url, id) && !next[id]) {
+              next[id] = true;
+              changed = true;
+            }
+          }
+          return changed ? next : prev;
+        });
+        this.railSubmenu.set(null);
         if (this.isMobile() && this.mobileOpen()) {
           this.sidebarState.closeMobile();
         }
@@ -157,10 +208,10 @@ export class Sidebar {
     effect(() => {
       const isRail = this.collapsed() && !this.isMobile();
       this.mobileOpen();
-      this.comunicadosOpen();
+      this.openGroups();
       if (!isRail) {
         this.hideTooltip();
-        this.railSubmenuPos.set(null);
+        this.railSubmenu.set(null);
       }
       this.schedulePillUpdate(true);
     });
@@ -200,24 +251,72 @@ export class Sidebar {
   /** Readable label of the role. The raw code is a wire format, not a name. */
   readonly roleText = computed(() => roleLabel(this.userRole()));
 
-  readonly puedeVerBitacora = computed(() => {
-    if ((this.auth.permisos?.().size ?? 0) > 0) {
-      return this.auth.tienePermiso('bitacora.consultar');
-    }
-    const rol = this.auth.rol();
-    return rol === 'SUPER_ADMIN' || rol === 'SISTEMAS';
-  });
+  readonly puedeVerDashboard = computed(() => this.auth.tienePermiso('dashboard.ver'));
 
-  readonly puedeGestionarUsuarios = computed(() => {
-    if ((this.auth.permisos?.().size ?? 0) > 0) {
-      return (
-        this.auth.tienePermiso('usuarios.ver') ||
-        this.auth.tienePermiso('roles.gestionar')
-      );
-    }
-    const rol = this.auth.rol();
-    return rol === 'SUPER_ADMIN' || rol === 'SISTEMAS';
-  });
+  readonly puedeVerEmpleados = computed(() => this.auth.tienePermiso('empleados.ver'));
+
+  readonly puedeVerSemaforo = computed(() => this.auth.tienePermiso('empleados.ver_semaforo'));
+
+  readonly puedeCrearComunicados = computed(() =>
+    this.auth.tieneAlgunPermiso(['comunicados.crear', 'comunicados.ver']),
+  );
+
+  readonly puedeAutorizarComunicados = computed(() =>
+    this.auth.tieneAlgunPermiso(['comunicados.autorizar', 'comunicados.enviar']),
+  );
+
+  readonly puedeVerHistorialComunicados = computed(() =>
+    this.auth.tienePermiso('comunicados.ver'),
+  );
+
+  readonly puedeVerComunicados = computed(
+    () =>
+      this.puedeCrearComunicados() ||
+      this.puedeAutorizarComunicados() ||
+      this.puedeVerHistorialComunicados(),
+  );
+
+  readonly puedeVerCatalogos = computed(() => this.auth.tienePermiso('catalogos.ver'));
+
+  readonly puedeVerBitacora = computed(() => this.auth.tienePermiso('bitacora.consultar'));
+
+  readonly puedeGestionarUsuarios = computed(() =>
+    this.auth.tieneAlgunPermiso(['usuarios.ver', 'roles.gestionar']),
+  );
+
+  readonly puedeVerReglas = computed(() => this.auth.tienePermiso('reglas.ver'));
+
+  readonly puedeVerJustificacionesRh = computed(() =>
+    this.auth.tienePermiso('justificaciones.ver'),
+  );
+
+  readonly puedeVerDiasEconomicosRh = computed(() =>
+    this.auth.tienePermiso('dias_economicos.ver'),
+  );
+
+  readonly puedeVerPersonal = computed(
+    () => this.puedeVerEmpleados() || this.puedeVerSemaforo(),
+  );
+
+  readonly puedeVerSolicitudes = computed(
+    () => this.puedeVerJustificacionesRh() || this.puedeVerDiasEconomicosRh(),
+  );
+
+  readonly puedeVerNormatividad = computed(
+    () => this.puedeVerCatalogos() || this.puedeVerReglas(),
+  );
+
+  readonly puedeVerSeguridad = computed(
+    () => this.puedeVerBitacora() || this.puedeGestionarUsuarios(),
+  );
+
+  private puedeRecibirAlertasComunicados(): boolean {
+    return this.auth.tieneAlgunPermiso([
+      'comunicados.ver',
+      'comunicados.autorizar',
+      'comunicados.enviar',
+    ]);
+  }
 
   /** Two initials for the avatar; `NA` while the session is not loaded. */
   readonly initials = computed(() => {
@@ -273,25 +372,39 @@ export class Sidebar {
   /** `Escape` on the drawer: the tooltip leaves with it. */
   onEscape(): void {
     this.hideTooltip();
-    this.railSubmenuPos.set(null);
+    this.railSubmenu.set(null);
   }
 
   onDocumentClick(event: MouseEvent): void {
-    if (this.railSubmenuPos() === null) {
+    if (this.railSubmenu() === null) {
       return;
     }
     const target = event.target as HTMLElement | null;
     if (target && (this.elementRef.nativeElement as HTMLElement).contains(target)) {
       return;
     }
-    this.railSubmenuPos.set(null);
+    this.railSubmenu.set(null);
   }
 
-  toggleComunicados(event: MouseEvent): void {
+  isGrupoOpen(id: GrupoSubmenuId): boolean {
+    return this.openGroups()[id];
+  }
+
+  isGrupoRoute(id: GrupoSubmenuId): boolean {
+    return coincideGrupo(this.router.url, id);
+  }
+
+  railSubmenuPara(id: GrupoSubmenuId): { top: number; left: number } | null {
+    const actual = this.railSubmenu();
+    return actual && actual.id === id ? { top: actual.top, left: actual.left } : null;
+  }
+
+  toggleGrupo(id: GrupoSubmenuId, event: MouseEvent): void {
     event.stopPropagation();
     if (this.isRailMode()) {
-      if (this.railSubmenuPos() !== null) {
-        this.railSubmenuPos.set(null);
+      const actual = this.railSubmenu();
+      if (actual?.id === id) {
+        this.railSubmenu.set(null);
         return;
       }
       const btn = event.currentTarget as HTMLElement | null;
@@ -304,18 +417,17 @@ export class Sidebar {
       const railWidth = hostRect.width > 0 ? hostRect.width : 76;
       const rightEdge = hostRect.right > 0 ? hostRect.right : railWidth;
       this.hideTooltip();
-      this.railSubmenuPos.set({
+      this.railSubmenu.set({
+        id,
         top: btnRect.top,
         left: rightEdge + 10,
       });
       return;
     }
 
-    this.comunicadosOpen.update((open) => !open);
+    this.openGroups.update((prev) => ({ ...prev, [id]: !prev[id] }));
     this.schedulePillUpdate(false);
   }
-
-  readonly isComunicadosRoute = (): boolean => this.router.url.startsWith('/mensajeria');
 
   onNuevoCorreoClick(): void {
     this.mensajeria.solicitarNuevoCorreo();

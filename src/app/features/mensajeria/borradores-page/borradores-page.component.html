@@ -9,6 +9,9 @@
     </div>
 
     <div class="head-actions">
+      @if (!cargando()) {
+        <app-tour-button (tourClick)="iniciarTour()" />
+      }
       <app-button variant="primary" (click)="nuevoCorreo()">Nuevo correo</app-button>
       <app-button variant="secondary" [disabled]="cargando()" (click)="solicitar()">
         Actualizar
@@ -16,7 +19,7 @@
     </div>
   </header>
 
-  <div class="search">
+  <div class="search" data-tour="borradores-buscar">
     <label class="search-label" for="buscar-borrador">Buscar borrador</label>
     <input
       id="buscar-borrador"
@@ -35,7 +38,7 @@
     </app-alert-banner>
   }
 
-  <div class="sheet">
+  <div class="sheet" data-tour="borradores-tabla">
     <app-data-table
       variant="ledger"
       [density]="densidad()"
@@ -68,6 +71,13 @@
       </ng-template>
 
       <ng-template #rowActions let-row="$implicit">
+        <app-button
+          variant="secondary"
+          size="sm"
+          (click)="vistaPreviaBorrador($event, row)"
+        >
+          Vista previa
+        </app-button>
         <app-button
           variant="danger"
           size="sm"
@@ -109,3 +119,33 @@
     </div>
   </div>
 </section>
+
+<!-- Drawer: Vista previa del borrador (Carta postal) -->
+<app-drawer
+  [(open)]="drawerOpen"
+  [bare]="true"
+  [title]="seleccionado()?.asunto ?? 'Vista previa del borrador'"
+  side="right"
+  size="lg"
+>
+  @if (seleccionado(); as item) {
+    <app-comunicado-carta
+      [item]="item"
+      [modoTexto]="modoTexto(item)"
+      [fechaEnvioTexto]="fechaCortaTexto(item.fecha_creacion)"
+      [previewSubject]="previewSubject()"
+      [previewBodySafe]="previewBodySafe()"
+      [mostrarAcuse]="false"
+      [mostrarRefrescar]="false"
+      (cerrar)="drawerOpen.set(false)"
+      (descargarArchivo)="descargarArchivo(item.id, $event)"
+    >
+      <div class="drawer-actions-bar">
+        <app-button variant="ghost" (click)="drawerOpen.set(false)">Cerrar</app-button>
+        <app-button variant="primary" (click)="abrirBorrador({ id: item.id })">
+          Editar en redactor
+        </app-button>
+      </div>
+    </app-comunicado-carta>
+  }
+</app-drawer>

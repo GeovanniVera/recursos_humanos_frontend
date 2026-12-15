@@ -144,3 +144,51 @@
   font: var(--text-body);
   color: var(--color-text-secondary);
 }
+
+.notif-cards {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.notif-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-glass);
+  color: var(--color-text-primary);
+}
+
+.notif-info {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.notif-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.notif-btn {
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.notif-btn--primary {
+    border-color: var(--color-action-primary);
+    background: var(--color-action-primary);
+    color: var(--color-action-on-primary);
+  }
+}

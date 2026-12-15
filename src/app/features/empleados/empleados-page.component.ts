@@ -3,8 +3,8 @@ import { Component, DestroyRef, computed, effect, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { Subject, debounceTime } from 'rxjs';
-import { puedeEditarEmpleado } from '../../core/auth/editar-empleado.guard';
 import { AuthService } from '../../core/auth/auth.service';
+import { TourService } from '../../core/tour/tour.service';
 import { EmpleadoRegistrado } from '../../core/empleados/alta.models';
 import { EmpleadosBufferStore } from '../../core/empleados/empleados-buffer.store';
 import { FichaEmpleado } from '../../core/empleados/ficha.models';
@@ -23,6 +23,7 @@ import { Pagination } from '../../shared/ui/pagination/pagination.component';
 import { RowFlag, RowFlagTone } from '../../shared/ui/row-flag/row-flag.component';
 import { RowLink } from '../../shared/ui/row-link/row-link.component';
 import { ToastService } from '../../shared/ui/toast/toast.service';
+import { TourButton } from '../../shared/ui/tour-button/tour-button.component';
 import { AltaDrawer } from './alta-drawer/alta-drawer.component';
 import { EditarDrawer } from './editar-drawer/editar-drawer.component';
 import { FichaDrawer } from './ficha-drawer/ficha-drawer.component';
@@ -137,6 +138,7 @@ interface FiltroEstado {
     Pagination,
     RowFlag,
     RowLink,
+    TourButton,
   ],
   templateUrl: './empleados-page.component.html',
   styleUrl: './empleados-page.component.scss',
@@ -148,7 +150,8 @@ export class EmpleadosPage {
   private readonly store = inject(EmpleadosBufferStore);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
-  readonly puedeEditar = computed(() => puedeEditarEmpleado(this.auth.rol()));
+  readonly puedeEditar = computed(() => this.auth.tienePermiso('empleados.editar'));
+  readonly puedeCrear = computed(() => this.auth.tienePermiso('empleados.crear'));
 
   /**
    * Opens the edit folder on the row's worker.
@@ -163,9 +166,15 @@ export class EmpleadosPage {
     this.edicionAbierta.set(true);
   }
 
+  iniciarTour(): void {
+    this.tour.iniciar('empleados');
+  }
+
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly tour = inject(TourService);
   private readonly destroyRef = inject(DestroyRef);
+  private tourPendiente = this.route.snapshot.queryParamMap.get('tour');
 
   /** Term of the search field, as typed. */
   readonly buscar = signal('');
@@ -258,9 +267,11 @@ export class EmpleadosPage {
 
   /** Whether the record panel is open. Two-way bound to it. */
   readonly fichaAbierta = signal(false);
+  readonly fichaTourPendiente = signal(false);
 
   /** Whether the registration folder is open. Two-way bound to it. */
   readonly altaAbierta = signal(false);
+  readonly altaTourPendiente = signal(false);
 
   /**
    * Internal key of the worker whose edit folder is open, or `null`.
@@ -272,6 +283,7 @@ export class EmpleadosPage {
 
   /** Whether the edit folder is open. Two-way bound to it. */
   readonly edicionAbierta = signal(false);
+  readonly editarTourPendiente = signal(false);
 
   /** One formatter for every count, so the figures group digits alike. */
   private readonly formato = new Intl.NumberFormat('es-MX');
@@ -524,6 +536,45 @@ export class EmpleadosPage {
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => this.alCambiarUrl(params));
+
+    effect(() => {
+      if (
+        !this.cargandoInicial() &&
+        (this.tourPendiente === 'empleados' ||
+          this.tourPendiente === 'empleados-alta' ||
+          this.tourPendiente === 'empleados-ficha' ||
+          this.tourPendiente === 'empleados-editar')
+      ) {
+        const tourId = this.tourPendiente;
+        this.tourPendiente = null;
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { tour: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        if (tourId === 'empleados-alta') {
+          if (this.puedeCrear()) {
+            this.altaTourPendiente.set(true);
+            this.abrirAlta();
+          }
+        } else if (tourId === 'empleados-ficha') {
+          const primera = this.filas()[0];
+          if (primera) {
+            this.fichaTourPendiente.set(true);
+            this.abrirFicha(primera);
+          }
+        } else if (tourId === 'empleados-editar') {
+          const primera = this.filas()[0];
+          if (this.puedeEditar() && primera) {
+            this.editarTourPendiente.set(true);
+            this.editarEmpleado(Number(primera['id']));
+          }
+        } else {
+          setTimeout(() => this.tour.iniciar('empleados'), 80);
+        }
+      }
+    });
 
     // A page change that came from the buffer (cache hit or a new block) has to
     // reach the URL. The guard keeps the query subscription from echoing it.

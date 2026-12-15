@@ -23,10 +23,15 @@
       (seleccionar)="seleccionarIndice($event)"
       (cerrar)="cerrar()"
     >
+      @if (registroActual() !== null) {
+        <app-tour-button acciones-bar label="Guía de edición" (tourClick)="iniciarTour()" />
+      }
+
       <button
         acciones-bar
         type="button"
         class="action"
+        data-tour="editar-corregir-num"
         [disabled]="registroActual() === null"
         (click)="abrirNivel2('num-empleado')"
       >
@@ -68,7 +73,7 @@
 
         @switch (tabActiva()) {
           @case ('identificacion') {
-            <fieldset class="group">
+            <fieldset class="group" data-tour="editar-identificacion">
               <legend class="group-title">Identificación</legend>
               <p class="group-hint">
                 Estos datos vienen de la ficha oficial y se leen tal como están registrados. La
@@ -136,7 +141,7 @@
           }
 
           @case ('plaza') {
-            <fieldset class="group">
+            <fieldset class="group" data-tour="editar-plaza">
               <legend class="group-title">Plaza vigente</legend>
               <p class="group-hint">
                 El área, el puesto y las fechas los administra la institución. Desde acá se
@@ -210,6 +215,7 @@
 
           @default {
             <app-grados-academicos
+              data-tour="editar-formacion"
               prefijo="editar-"
               [grados]="gradosPresentacion()"
               [niveles]="niveles()"

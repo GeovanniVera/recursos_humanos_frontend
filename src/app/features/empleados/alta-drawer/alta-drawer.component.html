@@ -17,6 +17,9 @@
     (seleccionar)="seleccionarIndice($event)"
     (cerrar)="cerrar()"
   >
+    @if (catalogos() !== null) {
+      <app-tour-button acciones-bar label="Guía del alta" (tourClick)="iniciarTour()" />
+    }
     @if (errorCatalogos(); as aviso) {
       <!--
         Without the catalogues there is nothing to choose from: the sheet is not
@@ -57,7 +60,7 @@
 
       @switch (tabActiva()) {
         @case ('identificacion') {
-          <fieldset class="group">
+          <fieldset class="group" data-tour="alta-identificacion">
             <legend class="group-title">Identificación</legend>
             <p class="group-hint">
               El número de empleado, el nombre y el correo institucional son obligatorios.
@@ -336,7 +339,7 @@
         }
 
         @case ('plaza') {
-          <fieldset class="group">
+          <fieldset class="group" data-tour="alta-plaza">
             <legend class="group-title">Plaza</legend>
             <p class="group-hint">
               El área, el puesto y la fecha de inicio en el puesto son obligatorios.
@@ -557,6 +560,7 @@
 
         @case ('formacion') {
           <app-grados-academicos
+            data-tour="alta-formacion"
             prefijo="alta-"
             [grados]="gradosPendientes()"
             [niveles]="niveles()"
@@ -578,7 +582,7 @@
             (eliminarGrado)="eliminarGrado($event)"
             (marcarGradoMaximo)="marcarGradoMaximo($event)"
           />
-          <fieldset class="group">
+          <fieldset class="group" data-tour="alta-experiencia">
             <legend class="group-title">Experiencia</legend>
             <p class="group-hint">Puedes completar estos datos después del alta.</p>
             <div class="grid">

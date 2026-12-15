@@ -27,7 +27,9 @@ import {
   ResumenCompletitud,
 } from '../../../core/empleados/ficha.models';
 import { FichaService } from '../../../core/empleados/ficha.service';
+import { TourService } from '../../../core/tour/tour.service';
 import { Drawer } from '../../../shared/ui/drawer/drawer.component';
+import { TourButton } from '../../../shared/ui/tour-button/tour-button.component';
 import { FichaPanel, VistaFicha } from './ficha-panel/ficha-panel.component';
 
 /**
@@ -224,19 +226,23 @@ const FLASH_RESET_MS = 2000;
  */
 @Component({
   selector: 'app-ficha-drawer',
-  imports: [Drawer, FichaPanel],
+  imports: [Drawer, FichaPanel, TourButton],
   templateUrl: './ficha-drawer.component.html',
   styleUrl: './ficha-drawer.component.scss',
 })
 export class FichaDrawer {
   private readonly fichaService = inject(FichaService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly tour = inject(TourService);
 
   /** Internal key of the worker to show. `null` means "nothing selected yet". */
   readonly empleadoId = input<number | null>(null);
 
   /** Whether the panel is open. Two-way bound to the page that hosts it. */
   readonly open = model(false);
+
+  /** True when the page requested launching the ficha tour once the record loads. */
+  readonly tourAlAbrir = model(false);
 
   /** Whether inline editing is enabled by a backing contract/workflow. */
   readonly puedeEditar = input(false);
@@ -607,6 +613,8 @@ export class FichaDrawer {
       const id = this.empleadoId();
 
       if (!isOpen) {
+        this.tour.detener();
+        this.tourAlAbrir.set(false);
         // Cancel any in-flight request immediately, while keeping the current
         // snapshot during the drawer's 300ms exit transition.
         this.requests.next(null);
@@ -633,6 +641,19 @@ export class FichaDrawer {
       if (id !== null) {
         this.load(id);
       }
+    });
+
+    effect(() => {
+      if (this.open() && this.tourAlAbrir() && !this.loading() && this.ficha() !== null) {
+        this.tourAlAbrir.set(false);
+        setTimeout(() => this.iniciarTour(), 80);
+      }
+    });
+  }
+
+  protected iniciarTour(): void {
+    this.tour.iniciar('empleados-ficha', {
+      cambiarTab: (tab) => this.seleccionar(tab as TabId),
     });
   }
 

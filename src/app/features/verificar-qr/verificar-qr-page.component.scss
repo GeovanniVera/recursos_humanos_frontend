@@ -1,0 +1,241 @@
+@use '../../../styles/breakpoints' as bp;
+
+:host {
+  display: block;
+}
+
+.verify-page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: clamp(var(--space-4), 4vw, var(--space-7));
+  background-color: var(--color-bg-canvas);
+  background-image: var(--canvas-gradient);
+}
+
+.verify-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-overlay);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.verify-accent-bar {
+  height: 5px;
+  width: 100%;
+  background: var(--color-action-primary);
+}
+
+.verify-watermark {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-7);
+  pointer-events: none;
+  user-select: none;
+}
+
+.verify-watermark-img {
+  width: min(82%, 520px);
+  height: auto;
+  opacity: 0.065;
+  transform: rotate(-10deg);
+  filter: grayscale(15%);
+}
+
+.verify-topbar,
+.verify-content {
+  position: relative;
+  z-index: 1;
+}
+
+.verify-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-bottom: var(--border-width) solid var(--color-border-default);
+}
+
+.verify-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.verify-utn-logo {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+}
+
+.verify-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.verify-eyebrow {
+  font: var(--text-overline);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-overline);
+  color: var(--color-text-overline);
+}
+
+.verify-title {
+  margin: 0;
+  font: var(--text-heading);
+  color: var(--color-text-heading);
+}
+
+.verify-subtitle {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--color-text-secondary);
+}
+
+.verify-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  font: var(--text-overline);
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+  color: var(--color-text-overline);
+}
+
+.verify-seal-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+
+.verify-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-6);
+}
+
+.verify-loading {
+  padding: var(--space-4) 0;
+  font: var(--text-body);
+  color: var(--color-text-secondary);
+}
+
+.verify-summary {
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-ghost);
+}
+
+.verify-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-6);
+  margin: 0;
+}
+
+.verify-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+
+  &.is-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.verify-field-label {
+  font: var(--text-overline);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-overline);
+  color: var(--color-text-secondary);
+}
+
+.verify-field-value {
+  margin: 0;
+  font: var(--text-field);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.verify-folio {
+  font-family: var(--font-mono);
+  color: var(--color-text-overline);
+}
+
+.verify-status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-state-error);
+  color: var(--color-state-error-ink);
+  font: var(--text-label);
+  text-transform: capitalize;
+
+  &.is-valid {
+    background: var(--color-state-success);
+    color: var(--color-state-success-ink);
+  }
+}
+
+.verify-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border-default);
+}
+
+.verify-footnote {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--color-text-secondary);
+}
+
+.verify-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@include bp.down(bp.$bp-xs) {
+  .verify-topbar,
+  .verify-content {
+    padding: var(--space-4);
+  }
+
+  .verify-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .verify-utn-logo {
+    width: 48px;
+    height: 48px;
+  }
+}

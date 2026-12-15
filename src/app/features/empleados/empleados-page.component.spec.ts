@@ -8,6 +8,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { AuthService } from '../../core/auth/auth.service';
 import { FormularioCatalogos } from '../../core/empleados/alta.models';
 import { FichaEmpleado } from '../../core/empleados/ficha.models';
 import { EmpleadoListadoItem, EmpleadoListadoResponse, ContadoresEstatus } from '../../core/empleados/listado.models';
@@ -318,7 +319,17 @@ describe('EmpleadosPage', () => {
   });
 
   /** Creates the screen; the constructor already asked for the first block. */
-  async function render(): Promise<ComponentFixture<EmpleadosPage>> {
+  async function render(
+    permisos: readonly string[] = ['empleados.ver', 'empleados.crear', 'empleados.editar'],
+  ): Promise<ComponentFixture<EmpleadosPage>> {
+    const auth = TestBed.inject(AuthService);
+    (auth as unknown as { _sesion: { set: (v: unknown) => void } })._sesion.set({
+      usuario_id: 1,
+      empleado_id: 10,
+      nombre: 'Admin UTN',
+      rol: 'ADMIN',
+      permisos,
+    });
     const fixture = TestBed.createComponent(EmpleadosPage);
     await fixture.whenStable();
     return fixture;

@@ -1,0 +1,46 @@
+// ---------------------------------------------------------------------------
+// Seasonal accent tokens.
+// Applied via `[data-season="..."]` on `<html>` by `TemporadaService`.
+// Keeps the active theme's base surfaces and contrast intact while shifting
+// celebratory accents (strip, stamp, greeting, countdown, birthday card).
+// ---------------------------------------------------------------------------
+
+:root {
+  --season-a: var(--color-accent);
+  --season-b: var(--color-gold, #c0902f);
+  --season-c: var(--color-accent);
+  --season-bday-stripe: repeating-linear-gradient(
+    -45deg,
+    var(--season-a) 0 14px,
+    var(--color-surface-card) 14px 24px,
+    var(--season-b) 24px 38px,
+    var(--color-surface-card) 38px 48px
+  );
+  --season-duration-sway: 3.6s;
+  --season-duration-glow: 2.4s;
+  --season-duration-fall: 4.5s;
+}
+
+:root[data-season='sep'] {
+  --season-a: #1f7a4d;
+  --season-b: #c8372d;
+  --season-c: #1f7a4d;
+}
+
+:root[data-season='nov'] {
+  --season-a: #e8741a;
+  --season-b: #7a3b9c;
+  --season-c: #c25a0c;
+}
+
+:root[data-season='dic'] {
+  --season-a: #c8372d;
+  --season-b: #c0902f;
+  --season-c: #1f6b4a;
+}
+
+:root[data-season='bday'] {
+  --season-a: #d6336c;
+  --season-b: #c0902f;
+  --season-c: #d6336c;
+}

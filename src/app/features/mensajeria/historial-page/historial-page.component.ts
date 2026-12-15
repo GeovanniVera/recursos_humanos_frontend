@@ -1,12 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { TourService } from '../../../core/tour/tour.service';
 import {
-  esRolAutorizador,
   etiquetaModo,
   fechaCorta,
   formatFileSize,
@@ -36,6 +36,8 @@ import { Pagination } from '../../../shared/ui/pagination/pagination.component';
 import { RowFlag, RowFlagTone } from '../../../shared/ui/row-flag/row-flag.component';
 import { RowLink } from '../../../shared/ui/row-link/row-link.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { TourButton } from '../../../shared/ui/tour-button/tour-button.component';
+import { ComunicadoCartaComponent } from '../comunicado-carta/comunicado-carta.component';
 import { MailPreview } from '../mail-preview/mail-preview.component';
 
 type FiltroHistorial =
@@ -86,7 +88,8 @@ const DENSIDADES: readonly { id: TableDensity; label: string }[] = [
     Drawer,
     Button,
     AlertBanner,
-    MailPreview,
+    ComunicadoCartaComponent,
+    TourButton,
   ],
   templateUrl: './historial-page.component.html',
   styleUrl: './historial-page.component.scss',
@@ -105,7 +108,7 @@ export class HistorialEnviosPage {
   readonly densidades = DENSIDADES;
   readonly tamanosPagina = [10, 20, 50] as const;
 
-  readonly esAutorizador = computed(() => esRolAutorizador(this.auth.sesion()?.rol));
+  readonly esAutorizador = computed(() => this.auth.tienePermiso('comunicados.autorizar'));
   readonly estadoFiltro = signal<FiltroHistorial>('historial');
   readonly buscar = signal('');
   readonly pagina = signal(1);
@@ -206,7 +209,13 @@ export class HistorialEnviosPage {
     return Math.min(100, Math.round((c.enviados / c.total_destinatarios) * 100));
   });
 
+  private readonly tour = inject(TourService);
+
   constructor() {
+    const route = inject(ActivatedRoute);
+    const router = inject(Router);
+    let tourPendiente = route.snapshot.queryParamMap.get('tour');
+
     this.destroyRef.onDestroy(() => {
       if (this.timerBusqueda !== null) {
         clearTimeout(this.timerBusqueda);
@@ -217,6 +226,19 @@ export class HistorialEnviosPage {
       this.limpiarUrlsEmbebidas();
     });
     this.solicitar();
+
+    effect(() => {
+      if (!this.cargando() && tourPendiente === 'comunicados-historial') {
+        tourPendiente = null;
+        void router.navigate([], {
+          relativeTo: route,
+          queryParams: { tour: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+        setTimeout(() => this.iniciarTour(), 80);
+      }
+    });
   }
 
   solicitar(): void {
@@ -518,6 +540,10 @@ export class HistorialEnviosPage {
 
   formatBytes(bytes: number): string {
     return formatFileSize(bytes);
+  }
+
+  iniciarTour(): void {
+    this.tour.iniciar('comunicados-historial');
   }
 
   irARedactar(): void {

@@ -1,0 +1,377 @@
+<section class="page">
+  <header class="head">
+    <div class="identity">
+      <p class="overline">Operación · Recursos Humanos</p>
+      <h1 class="title">Bandeja de Justificaciones</h1>
+      <p class="sub">
+        Cotejo de comprobantes físicos recibidos en ventanilla y dictamen de un solo nivel.
+      </p>
+    </div>
+
+    <div class="head-actions">
+      @if (!loading()) {
+        <app-tour-button (tourClick)="iniciarTour()" />
+      }
+      <app-button variant="secondary" [disabled]="loading()" (click)="cargar()">
+        Actualizar
+      </app-button>
+    </div>
+  </header>
+
+  @if (!puedeResolver()) {
+    <app-alert-banner
+      variant="info"
+      title="Modo consulta"
+      message="Tu perfil puede consultar la bandeja de justificaciones pero no emitir dictámenes."
+    />
+  }
+
+  @if (error()) {
+    <app-alert-banner variant="error" title="Error de carga" [message]="error()!" />
+  }
+
+  <div class="filters-bar" data-tour="justificaciones-filtros">
+    <div class="search">
+      <label class="search-label" for="f-q">Buscar folio o trabajador</label>
+      <input
+        id="f-q"
+        class="search-field"
+        type="search"
+        [ngModel]="filtroBusqueda()"
+        (ngModelChange)="filtroBusqueda.set($event)"
+        (keyup.enter)="cargar(1)"
+        placeholder="Folio, nombre o No. empleado"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label class="search-label" for="f-cat">Categoría</label>
+      <select
+        id="f-cat"
+        class="search-field"
+        [ngModel]="filtroCategoria()"
+        (ngModelChange)="filtroCategoria.set($event); cargar(1)"
+      >
+        <option value="">Todas</option>
+        <option value="docente">Docente</option>
+        <option value="administrativo">Administrativo</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label class="search-label" for="f-inc">Incidencia</label>
+      <select
+        id="f-inc"
+        class="search-field"
+        [ngModel]="filtroIncidencia()"
+        (ngModelChange)="filtroIncidencia.set($event); cargar(1)"
+      >
+        <option value="">Todas</option>
+        <option value="Retardo">Retardo</option>
+        <option value="Omisión de entrada">Omisión de entrada</option>
+        <option value="Salida anticipada">Salida anticipada</option>
+        <option value="Falta">Falta</option>
+        <option value="Omisión de salida">Omisión de salida</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label class="search-label" for="f-fecha">Fecha</label>
+      <input
+        id="f-fecha"
+        class="search-field"
+        type="date"
+        [ngModel]="filtroFecha()"
+        (ngModelChange)="filtroFecha.set($event); cargar(1)"
+      />
+    </div>
+  </div>
+
+  <div class="ledger">
+    <div class="tabs" role="group" data-tour="justificaciones-tabs" aria-label="Filtrar justificaciones por estado">
+      @for (
+        tab of [
+          { key: 'todas', label: 'Todas', count: conteos().todas },
+          { key: 'pendiente', label: 'Pendientes', count: conteos().pendiente },
+          { key: 'aprobada', label: 'Aprobadas', count: conteos().aprobada },
+          { key: 'rechazada', label: 'Rechazadas', count: conteos().rechazada },
+          { key: 'cancelada', label: 'Canceladas', count: conteos().cancelada },
+        ];
+        track tab.key
+      ) {
+        <button
+          type="button"
+          class="tab is-{{ tab.key }}"
+          [class.is-active]="filtroEstado() === tab.key"
+          [attr.aria-pressed]="filtroEstado() === tab.key ? 'true' : null"
+          (click)="seleccionarEstado(tab.key)"
+        >
+          <span class="tab-title">{{ tab.label }}</span>
+          <span class="tab-count" aria-hidden="true">{{ tab.count }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="sheet" data-tour="justificaciones-tabla">
+      <app-data-table
+        variant="ledger"
+        [density]="densidad()"
+        mobileMode="cards"
+        [columns]="columnas"
+        [leadingDecoration]="true"
+        [rows]="filas()"
+        [loading]="loading()"
+        emptyMessage="No hay justificaciones con los filtros actuales."
+        caption="Bandeja de justificaciones"
+        rowKey="id"
+        [clickableRows]="true"
+        (rowClick)="abrirDrawer($event)"
+      >
+        <ng-template #cell let-row="$implicit" let-column="column" let-value="value">
+          @if (column.key === 'folio') {
+            <app-row-flag [tone]="tonoDe(row['estado'])" [label]="'' + row['estado']" />
+            <span class="mono">{{ value }}</span>
+          } @else if (column.key === 'trabajador') {
+            <app-row-link
+              [ariaLabel]="'Ver ficha de ' + value"
+              (click)="abrirDesdeEnlace($event, row)"
+            >
+              <span class="mono">{{ value }}</span>
+            </app-row-link>
+          } @else if (column.key === 'fecha_incidencia') {
+            <span class="mono">{{ value }}</span>
+          } @else if (column.key === 'estado') {
+            <span class="seal is-{{ tonoDe(value) }}">{{ value }}</span>
+          } @else {
+            {{ value }}
+          }
+        </ng-template>
+      </app-data-table>
+
+      <div class="sheet-foot">
+        <div class="density" role="group" aria-label="Densidad de la tabla">
+          @for (opcion of densidades; track opcion.id) {
+            <button
+              type="button"
+              [attr.aria-pressed]="densidad() === opcion.id"
+              (click)="densidad.set(opcion.id)"
+            >
+              {{ opcion.label }}
+            </button>
+          }
+        </div>
+
+        @if (totalRegistros() > 0) {
+          <app-pagination
+            [rangeText]="rangoTexto()"
+            [pageLabel]="'Página ' + paginaActual() + ' de ' + totalPaginas()"
+            [page]="paginaActual()"
+            [totalPages]="totalPaginas()"
+            [pageSize]="porPagina()"
+            [pageSizeOptions]="tamanosPagina"
+            [disabled]="loading()"
+            [disableFirst]="paginaActual() <= 1"
+            [disablePrev]="paginaActual() <= 1"
+            [disableNext]="paginaActual() >= totalPaginas()"
+            [disableLast]="paginaActual() >= totalPaginas()"
+            (pageChange)="cargar($event)"
+            (pageSizeChange)="cambiarTamanoPagina($event)"
+          />
+        }
+      </div>
+    </div>
+  </div>
+
+  <app-drawer
+    [open]="seleccionada() !== null"
+    (openChange)="!$event && cerrarDrawer()"
+    [title]="'Ficha de Cotejo · ' + (seleccionada()?.folio ?? '')"
+    [bare]="true"
+    side="right"
+    size="lg"
+  >
+    @if (seleccionada(); as item) {
+      <div class="cuaderno">
+        <div class="bar">
+          <p class="bar-title">{{ item.folio }} · {{ item.empleado?.nombre }}</p>
+          <button type="button" class="action" (click)="cerrarDrawer()">Cerrar</button>
+        </div>
+
+        <div class="cover">
+          <span class="binding" aria-hidden="true"></span>
+
+          <div class="sheet">
+            <span
+              class="stamp"
+              [class.is-ok]="item.estado === 'aprobada'"
+              [class.is-warn]="item.estado === 'pendiente'"
+              [class.is-bad]="item.estado === 'rechazada' || item.estado === 'cancelada'"
+            >
+              {{ item.estado }}
+            </span>
+
+            <header class="sheet-head">
+              <p class="head-overline">Ficha de Cotejo Físico · Justificación</p>
+              <h2 class="head-title">{{ item.empleado?.nombre }}</h2>
+              <p class="head-meta">
+                Folio {{ item.folio }} · Incidencia del {{ formatearFecha(item.fecha_incidencia) }}
+              </p>
+            </header>
+
+            <dl class="ficha">
+              <div class="campo">
+                <dt>No. Empleado</dt>
+                <dd>{{ item.empleado?.num_empleado }}</dd>
+              </div>
+              <div class="campo">
+                <dt>Categoría CCT</dt>
+                <dd>{{ item.empleado?.categoria_cct?.tipo }}</dd>
+              </div>
+              <div class="campo">
+                <dt>Adscripción</dt>
+                <dd>{{ item.empleado?.area?.nombre ?? 'N/D' }}</dd>
+              </div>
+              <div class="campo">
+                <dt>Tipo de incidencia</dt>
+                <dd>{{ item.tipo_incidencia }}</dd>
+              </div>
+              <div class="campo">
+                <dt>Motivo</dt>
+                <dd>{{ item.motivo }}</dd>
+              </div>
+              <div class="campo">
+                <dt>Recepción física en RH</dt>
+                <dd>{{ item.entrega_fisica_confirmada ? 'Confirmada' : 'Pendiente' }}</dd>
+              </div>
+              @if (item.lugar_comision) {
+                <div class="campo">
+                  <dt>Lugar de comisión</dt>
+                  <dd>{{ item.lugar_comision }}</dd>
+                </div>
+              }
+              @if (item.curso_lugar_nombre) {
+                <div class="campo">
+                  <dt>Curso y lugar</dt>
+                  <dd>{{ item.curso_lugar_nombre }}</dd>
+                </div>
+              }
+              @if (item.especificar_otro) {
+                <div class="campo">
+                  <dt>Especificación</dt>
+                  <dd>{{ item.especificar_otro }}</dd>
+                </div>
+              }
+            </dl>
+
+            <section class="entrada">
+              <h3 class="entrada-title">Saldo del Periodo</h3>
+              <dl class="ficha">
+                @for (s of item.saldos_periodo; track s.regla_id) {
+                  <div class="campo">
+                    <dt>{{ s.motivo_tipo }} ({{ s.periodo_etiqueta }})</dt>
+                    <dd>
+                      @if (s.limite !== null) {
+                        {{ s.disponibles }} / {{ s.limite }} disponibles
+                      } @else {
+                        Sin límite ({{ s.usados }} usadas)
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </section>
+
+            <section class="entrada">
+              <h3 class="entrada-title">Resolución y Comprobante</h3>
+              @if (item.observaciones_admin) {
+                <p class="paper-note">
+                  <strong>Observaciones RH:</strong> {{ item.observaciones_admin }}
+                </p>
+              }
+
+              @if (item.estado === 'cancelada') {
+                <p class="paper-note">
+                  Registro cancelado (estado terminal). No admite modificaciones.
+                </p>
+              } @else {
+                @if (item.estado === 'aprobada' || puedeResolver()) {
+                  <div class="paper-actions">
+                    @if (item.estado === 'aprobada') {
+                      <button
+                        type="button"
+                        class="paper-btn is-primary"
+                        [disabled]="descargandoPdf()"
+                        (click)="descargarPdf(item)"
+                      >
+                        {{ descargandoPdf() ? 'Descargando PDF...' : 'Descargar PDF' }}
+                      </button>
+                    }
+                    @if (puedeResolver()) {
+                      @if (item.estado === 'pendiente') {
+                        <button
+                          type="button"
+                          class="paper-btn is-primary"
+                          [disabled]="resolving()"
+                          (click)="aprobar(item)"
+                        >
+                          Aprobar
+                        </button>
+                        <button
+                          type="button"
+                          class="paper-btn is-danger"
+                          [disabled]="resolving()"
+                          (click)="accionPendiente.set('rechazar')"
+                        >
+                          Rechazar
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="paper-btn is-danger"
+                        [disabled]="resolving()"
+                        (click)="accionPendiente.set('cancelar')"
+                      >
+                        Cancelar trámite
+                      </button>
+                    }
+                  </div>
+                }
+
+                @if (puedeResolver() && accionPendiente(); as accion) {
+                  <div class="paper-form">
+                    <div class="paper-field">
+                      <label for="obs-admin">Observaciones obligatorias ({{ accion }})</label>
+                      <textarea
+                        id="obs-admin"
+                        rows="3"
+                        [ngModel]="observacionesInput()"
+                        (ngModelChange)="observacionesInput.set($event)"
+                      ></textarea>
+                    </div>
+                    <div class="paper-actions">
+                      <button
+                        type="button"
+                        class="paper-btn is-primary"
+                        [disabled]="resolving()"
+                        (click)="confirmarAccionConMotivo(item)"
+                      >
+                        Confirmar {{ accion }}
+                      </button>
+                      <button
+                        type="button"
+                        class="paper-btn"
+                        (click)="accionPendiente.set(null)"
+                      >
+                        Cerrar
+                      </button>
+                    </div>
+                  </div>
+                }
+              }
+            </section>
+          </div>
+        </div>
+      </div>
+    }
+  </app-drawer>
+</section>

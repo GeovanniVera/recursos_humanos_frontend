@@ -13,9 +13,14 @@
     subtitle="Identifica la información pendiente de cada expediente. Consulta los campos faltantes para conocer qué hace falta completar."
   >
     <div class="head-actions">
+      @if (!loading()) {
+        <app-tour-button (tourClick)="iniciarTour()" />
+      }
+
       @if (puedeGestionarRecordatorios()) {
         <app-button
           variant="secondary"
+          data-tour="semaforo-config"
           [disabled]="!recordatoriosConfig()"
           (click)="abrirRecordatoriosDrawer()"
         >
@@ -39,7 +44,7 @@
     so it stops at a readable measure. Its name comes from the label.
   -->
   <div class="toolbar">
-    <div class="search">
+    <div class="search" data-tour="semaforo-buscar">
       <label for="semaforo-buscar">Buscar trabajador</label>
       <div class="field">
         <svg
@@ -66,7 +71,11 @@
     </div>
   </div>
   @if (puedeEnviarRecordatorios() && recordatoriosConfig(); as cfg) {
-    <section class="recordatorios-bar" aria-label="Control de recordatorios por correo">
+    <section
+      class="recordatorios-bar"
+      data-tour="semaforo-recordatorios"
+      aria-label="Control de recordatorios por correo"
+    >
       <div class="recordatorios-info">
         <span class="recordatorios-pill" [class.is-paused]="!cfg.activo">
           {{ cfg.activo ? 'Automáticos activos' : 'Automáticos pausados' }}
@@ -124,7 +133,12 @@
       read as one surface. They stay a `group` of pressed buttons instead of a
       `tablist`: they filter one listing, they do not swap panels.
     -->
-    <div class="tabs" role="group" aria-label="Filtrar por estado del expediente">
+    <div
+      class="tabs"
+      role="group"
+      data-tour="semaforo-tabs"
+      aria-label="Filtrar por estado del expediente"
+    >
       @for (filtro of filtros; track filtro.label) {
         <button
           type="button"
@@ -146,7 +160,7 @@
       tab strip sits on its top edge and the pager is the right half of its
       foot, so nothing of the listing floats free of the paper it belongs to.
     -->
-    <div class="sheet">
+    <div class="sheet" data-tour="semaforo-tabla">
       <app-data-table
         variant="ledger"
         [density]="densidad()"
